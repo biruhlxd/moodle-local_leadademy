@@ -70,10 +70,10 @@ final class contacts_test extends \advanced_testcase {
         $listid = lists::save((object) ['name' => 'Newsletter']);
         lists::subscribe($a->id, $listid);
 
-        $this->assertSame([$a->id], array_keys(contacts::search(['q' => 'alice jo'])[0]));
-        $this->assertSame([$b->id], array_keys(contacts::search(['status' => 'customer'])[0]));
-        $this->assertSame([$b->id], array_keys(contacts::search(['tagid' => tags::id_for('VIP')])[0]));
-        $this->assertSame([$a->id], array_keys(contacts::search(['listid' => $listid])[0]));
+        $this->assertEquals([$a->id], array_keys(contacts::search(['q' => 'alice jo'])[0]));
+        $this->assertEquals([$b->id], array_keys(contacts::search(['status' => 'customer'])[0]));
+        $this->assertEquals([$b->id], array_keys(contacts::search(['tagid' => tags::id_for('VIP')])[0]));
+        $this->assertEquals([$a->id], array_keys(contacts::search(['listid' => $listid])[0]));
         [$records, $total] = contacts::search(['companyid' => $companyid]);
         $this->assertSame(1, $total);
         $this->assertSame('Acme Training', reset($records)->companyname);

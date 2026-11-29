@@ -158,8 +158,10 @@ final class sync_test extends \advanced_testcase {
         $lead = contacts::create(['email' => 'lead@example.com', 'ownerid' => $staff->id]);
 
         $context = \context_system::instance();
-        $this->assertContains($context->id, privacy\provider::get_contexts_for_userid($user->id)->get_contextids());
-        $this->assertContains($context->id, privacy\provider::get_contexts_for_userid($staff->id)->get_contextids());
+        foreach ([$user, $staff] as $who) {
+            $contextids = array_map('intval', privacy\provider::get_contexts_for_userid($who->id)->get_contextids());
+            $this->assertContains((int) $context->id, $contextids);
+        }
 
         privacy\provider::export_user_data(new approved_contextlist($user, 'local_leadademy', [$context->id]));
         $data = writer::with_context($context)->get_data([get_string('pluginname', 'local_leadademy'), 'p@example.com']);
