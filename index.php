@@ -213,7 +213,7 @@ foreach ($records as $contact) {
             fn($t) => html_writer::span(format_string($t), 'badge bg-secondary badge-secondary'),
             tags::for_contact($contact->id)
         )),
-        page::date((int) $contact->timecreated),
+        userdate((int) $contact->timecreated, get_string('strftimedatefullshort', 'langconfig')),
     ];
     if ($canmanage) {
         array_unshift($row, html_writer::checkbox(
