@@ -63,7 +63,7 @@ final class renderer {
         $unsubscribe = new \moodle_url('/local/leadademy/unsubscribe.php', ['c' => $contact->id,
             't' => tokens::sign(tokens::PREFS, $contact->id), 'cid' => $campaign->id]);
         // The plain text part is made before links are rewritten, so it shows the real addresses.
-        $text = html_to_text($html, 78, false) . "\n\n" . get_string('emailfooter_text', 'local_leadademy', (object) [
+        $text = html_to_text($html, 78, true) . "\n\n" . get_string('emailfooter_text', 'local_leadademy', (object) [
             'prefs' => $prefs->out(false),
             'unsubscribe' => $unsubscribe->out(false),
         ]) . "\n" . get_config('local_leadademy', 'postaladdress');

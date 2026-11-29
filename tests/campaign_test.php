@@ -217,6 +217,7 @@ final class campaign_test extends \advanced_testcase {
     }
 
     public function test_test_email_and_templates(): void {
+        $this->setAdminUser();
         $templateid = templates::save((object) ['name' => 'Plain', 'subject' => 'S', 'body' => '<p>B</p>']);
         $this->assertSame('Plain', templates::get($templateid)->name);
         $sink = $this->redirectEmails();

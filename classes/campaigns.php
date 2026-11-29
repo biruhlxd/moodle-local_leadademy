@@ -435,6 +435,9 @@ final class campaigns {
             'timeclicked' => $send->timeclicked ?: $now, 'timeopened' => $send->timeopened ?: $now,
             'opens' => max(1, (int) $send->opens)]);
         $DB->insert_record('local_leadademy_click', (object) ['sendid' => $sendid, 'url' => $url, 'timecreated' => $now]);
+        if (!$send->timeopened) {
+            activity::add($send->contactid, 'campaignopened', ['campaign' => self::name($send->campaignid)], 0);
+        }
         if (!$send->timeclicked) {
             activity::add($send->contactid, 'campaignclicked', ['campaign' => self::name($send->campaignid)], 0);
         }
