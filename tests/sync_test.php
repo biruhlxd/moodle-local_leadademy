@@ -66,7 +66,13 @@ final class sync_test extends \advanced_testcase {
         global $CFG;
         require_once($CFG->dirroot . '/user/lib.php');
         $user = $this->getDataGenerator()->create_user(['email' => 'old@example.com']);
-        user_update_user((object) ['id' => $user->id, 'email' => 'new@example.com', 'lastname' => 'Changed'], false);
+        $changes = (object) ['id' => $user->id, 'email' => 'new@example.com', 'lastname' => 'Changed'];
+        if (method_exists(\core\user::class, 'update_user')) {
+            // Moodle 5.3 and later.
+            \core\user::update_user($changes, false);
+        } else {
+            user_update_user($changes, false);
+        }
         $contact = contacts::get_by_userid($user->id);
         $this->assertSame('new@example.com', $contact->email);
         $this->assertSame('Changed', $contact->lastname);
