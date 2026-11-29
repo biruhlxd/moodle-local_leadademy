@@ -277,4 +277,5 @@ $string['task_syncusers'] = 'Create contacts for Moodle users';
 $string['thankyou'] = 'Thank-you text';
 $string['timeline'] = 'Timeline';
 $string['unsubscribe'] = 'Unsubscribe';
+$string['unsubscribeall'] = 'Unsubscribe from all';
 $string['withselected'] = 'With selected contacts...';
