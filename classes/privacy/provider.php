@@ -1,0 +1,242 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_leadademy\privacy;
+
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\transform;
+use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
+use local_leadademy\activity;
+use local_leadademy\contacts;
+use local_leadademy\fields;
+use local_leadademy\lists;
+use local_leadademy\tags;
+
+/**
+ * Privacy provider.
+ *
+ * Covers the contact linked to a Moodle user. Contacts with no account are erased from their contact page.
+ * Staff are named on contacts, companies and timeline entries they own or changed; on deletion those links are cleared.
+ *
+ * @package    local_leadademy
+ * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
+    /**
+     * What the plugin stores.
+     *
+     * @param collection $collection
+     * @return collection
+     */
+    public static function get_metadata(collection $collection): collection {
+        $collection->add_database_table('local_leadademy_contact', [
+            'email' => 'privacy:metadata:contact:email',
+            'firstname' => 'privacy:metadata:contact:firstname',
+            'lastname' => 'privacy:metadata:contact:lastname',
+            'phone' => 'privacy:metadata:contact:phone',
+            'status' => 'privacy:metadata:contact:status',
+            'source' => 'privacy:metadata:contact:source',
+            'userid' => 'privacy:metadata:contact:userid',
+            'ownerid' => 'privacy:metadata:contact:ownerid',
+            'usermodified' => 'privacy:metadata:contact:usermodified',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:contact');
+        $collection->add_database_table('local_leadademy_company', [
+            'ownerid' => 'privacy:metadata:company:ownerid',
+        ], 'privacy:metadata:company');
+        $collection->add_database_table('local_leadademy_fieldvalue', [
+            'value' => 'privacy:metadata:fieldvalue:value',
+        ], 'privacy:metadata:fieldvalue');
+        $collection->add_database_table('local_leadademy_contact_tag', [
+            'tagid' => 'privacy:metadata:contact_tag:tagid',
+        ], 'privacy:metadata:contact_tag');
+        $collection->add_database_table('local_leadademy_list_member', [
+            'status' => 'privacy:metadata:list_member:status',
+            'timesubscribed' => 'privacy:metadata:list_member:timesubscribed',
+            'timeunsubscribed' => 'privacy:metadata:list_member:timeunsubscribed',
+        ], 'privacy:metadata:list_member');
+        $collection->add_database_table('local_leadademy_activity', [
+            'type' => 'privacy:metadata:activity:type',
+            'data' => 'privacy:metadata:activity:data',
+            'userid' => 'privacy:metadata:activity:userid',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:activity');
+        return $collection;
+    }
+
+    /**
+     * SQL that finds whether a user appears anywhere, with :u1 to :u5 as the user id.
+     *
+     * @return string
+     */
+    private static function user_exists_sql(): string {
+        return "EXISTS (SELECT 1 FROM {local_leadademy_contact} WHERE userid = :u1 OR ownerid = :u2 OR usermodified = :u3)
+             OR EXISTS (SELECT 1 FROM {local_leadademy_company} WHERE ownerid = :u4)
+             OR EXISTS (SELECT 1 FROM {local_leadademy_activity} WHERE userid = :u5)";
+    }
+
+    /**
+     * Contexts with data of a user: the system context.
+     *
+     * @param int $userid
+     * @return contextlist
+     */
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        $contextlist = new contextlist();
+        $contextlist->add_from_sql(
+            "SELECT id FROM {context} WHERE contextlevel = :level AND (" . self::user_exists_sql() . ")",
+            ['level' => CONTEXT_SYSTEM, 'u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid]
+        );
+        return $contextlist;
+    }
+
+    /**
+     * Users with data in a context.
+     *
+     * @param userlist $userlist
+     */
+    public static function get_users_in_context(userlist $userlist): void {
+        if ($userlist->get_context()->contextlevel != CONTEXT_SYSTEM) {
+            return;
+        }
+        foreach (['userid', 'ownerid', 'usermodified'] as $field) {
+            $userlist->add_from_sql($field, "SELECT $field FROM {local_leadademy_contact} WHERE $field <> 0", []);
+        }
+        $userlist->add_from_sql('ownerid', "SELECT ownerid FROM {local_leadademy_company} WHERE ownerid <> 0", []);
+        $userlist->add_from_sql('userid', "SELECT userid FROM {local_leadademy_activity} WHERE userid <> 0", []);
+    }
+
+    /**
+     * Export the contact of a user.
+     *
+     * @param approved_contextlist $contextlist
+     */
+    public static function export_user_data(approved_contextlist $contextlist): void {
+        global $DB;
+        $context = \context_system::instance();
+        if (!in_array($context->id, $contextlist->get_contextids())) {
+            return;
+        }
+        $userid = (int) $contextlist->get_user()->id;
+        $subcontext = [get_string('pluginname', 'local_leadademy')];
+        foreach ($DB->get_records('local_leadademy_contact', ['userid' => $userid]) as $contact) {
+            $definitions = [];
+            foreach (fields::definitions(fields::CONTACT) as $field) {
+                $definitions[$field->shortname] = $field;
+            }
+            $fieldvalues = [];
+            foreach (fields::values(fields::CONTACT, $contact->id) as $shortname => $value) {
+                $fieldvalues[$shortname] = isset($definitions[$shortname]) ? fields::display($definitions[$shortname], $value) : $value;
+            }
+            $timeline = [];
+            foreach (activity::for_contact($contact->id, 0) as $entry) {
+                $timeline[] = ['time' => transform::datetime($entry->timecreated), 'entry' => activity::describe($entry)];
+            }
+            $memberships = [];
+            foreach (lists::for_contact($contact->id) as $list) {
+                $memberships[] = [
+                    'list' => $list->name,
+                    'status' => $list->status,
+                    'timesubscribed' => $list->timesubscribed ? transform::datetime($list->timesubscribed) : '',
+                    'timeunsubscribed' => $list->timeunsubscribed ? transform::datetime($list->timeunsubscribed) : '',
+                ];
+            }
+            writer::with_context($context)->export_data(array_merge($subcontext, [$contact->email]), (object) [
+                'email' => $contact->email,
+                'firstname' => $contact->firstname,
+                'lastname' => $contact->lastname,
+                'phone' => $contact->phone,
+                'status' => $contact->status,
+                'source' => $contact->source,
+                'timecreated' => transform::datetime($contact->timecreated),
+                'customfields' => $fieldvalues,
+                'tags' => array_values(tags::for_contact($contact->id)),
+                'lists' => $memberships,
+                'timeline' => $timeline,
+            ]);
+        }
+    }
+
+    /**
+     * Delete the data of all users in a context: the contacts linked to users, and staff links.
+     *
+     * Contacts without an account are not user data in Moodle's sense and stay.
+     *
+     * @param \context $context
+     */
+    public static function delete_data_for_all_users_in_context(\context $context): void {
+        global $DB;
+        if ($context->contextlevel != CONTEXT_SYSTEM) {
+            return;
+        }
+        foreach ($DB->get_fieldset_select('local_leadademy_contact', 'id', 'userid <> 0') as $id) {
+            contacts::delete((int) $id);
+        }
+        $DB->set_field_select('local_leadademy_contact', 'ownerid', 0, 'ownerid <> 0');
+        $DB->set_field_select('local_leadademy_contact', 'usermodified', 0, 'usermodified <> 0');
+        $DB->set_field_select('local_leadademy_company', 'ownerid', 0, 'ownerid <> 0');
+        $DB->set_field_select('local_leadademy_activity', 'userid', 0, 'userid <> 0');
+    }
+
+    /**
+     * Delete the data of one user.
+     *
+     * @param approved_contextlist $contextlist
+     */
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
+        if (in_array(\context_system::instance()->id, $contextlist->get_contextids())) {
+            self::delete_user((int) $contextlist->get_user()->id);
+        }
+    }
+
+    /**
+     * Delete the data of several users in a context.
+     *
+     * @param approved_userlist $userlist
+     */
+    public static function delete_data_for_users(approved_userlist $userlist): void {
+        if ($userlist->get_context()->contextlevel != CONTEXT_SYSTEM) {
+            return;
+        }
+        foreach ($userlist->get_userids() as $userid) {
+            self::delete_user((int) $userid);
+        }
+    }
+
+    /**
+     * Delete a user's contact and clear their staff links.
+     *
+     * @param int $userid
+     */
+    private static function delete_user(int $userid): void {
+        global $DB;
+        foreach ($DB->get_fieldset_select('local_leadademy_contact', 'id', 'userid = ?', [$userid]) as $id) {
+            contacts::delete((int) $id);
+        }
+        $DB->set_field('local_leadademy_contact', 'ownerid', 0, ['ownerid' => $userid]);
+        $DB->set_field('local_leadademy_contact', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_leadademy_company', 'ownerid', 0, ['ownerid' => $userid]);
+        $DB->set_field('local_leadademy_activity', 'userid', 0, ['userid' => $userid]);
+    }
+}
