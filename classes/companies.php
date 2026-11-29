@@ -107,8 +107,12 @@ final class companies {
         if ($name === '') {
             return 0;
         }
-        $ids = $DB->get_fieldset_select('local_leadademy_company', 'id',
-            $DB->sql_equal('name', ':name', false), ['name' => $name]);
+        $ids = $DB->get_fieldset_select(
+            'local_leadademy_company',
+            'id',
+            $DB->sql_equal('name', ':name', false),
+            ['name' => $name]
+        );
         return $ids ? (int) reset($ids) : self::save((object) ['name' => $name]);
     }
 

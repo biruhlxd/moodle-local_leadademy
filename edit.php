@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\form\contact_form;
@@ -33,8 +35,12 @@ use local_leadademy\tags;
 
 $id = optional_param('id', 0, PARAM_INT);
 
-page::setup('edit', 'managecontacts', $id ? ['id' => $id] : [],
-    get_string($id ? 'editcontact' : 'addcontact', 'local_leadademy'));
+page::setup(
+    'edit',
+    'managecontacts',
+    $id ? ['id' => $id] : [],
+    get_string($id ? 'editcontact' : 'addcontact', 'local_leadademy')
+);
 $contact = $id ? contacts::get($id) : null;
 $returnurl = $id ? new moodle_url('/local/leadademy/contact.php', ['id' => $id]) : new moodle_url('/local/leadademy/index.php');
 $PAGE->navbar->add(get_string('tab_contacts', 'local_leadademy'), new moodle_url('/local/leadademy/index.php'));
@@ -72,8 +78,12 @@ if ($data = $form->get_data()) {
     fields::save_values(fields::CONTACT, $id, fields::from_form(fields::CONTACT, $data));
     tags::set_for_contact($id, $data->tags ?? []);
     lists::set_for_contact($id, $data->lists ?? []);
-    redirect(new moodle_url('/local/leadademy/contact.php', ['id' => $id]), get_string('changessaved'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/local/leadademy/contact.php', ['id' => $id]),
+        get_string('changessaved'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 echo page::header('index');

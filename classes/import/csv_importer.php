@@ -133,8 +133,12 @@ final class csv_importer {
             }
             $value = fields::clean_value($field, $values[$key]);
             if ($value === null) {
-                throw new \moodle_exception('importbadvalue', 'local_leadademy', '',
-                    (object) ['field' => s($field->shortname), 'value' => s($values[$key])]);
+                throw new \moodle_exception(
+                    'importbadvalue',
+                    'local_leadademy',
+                    '',
+                    (object) ['field' => s($field->shortname), 'value' => s($values[$key])]
+                );
             }
             if ($value !== '') {
                 $fieldvalues[$field->shortname] = $value;

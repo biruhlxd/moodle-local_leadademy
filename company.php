@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\companies;
 use local_leadademy\contacts;
 use local_leadademy\fields;
@@ -34,8 +36,12 @@ $id = optional_param('id', 0, PARAM_INT);
 $edit = optional_param('edit', 0, PARAM_BOOL) || !$id;
 $action = optional_param('action', '', PARAM_ALPHA);
 
-page::setup('company', $edit || $action ? 'managecontacts' : 'view', array_filter(['id' => $id, 'edit' => (int) $edit]),
-    get_string('companies', 'local_leadademy'));
+page::setup(
+    'company',
+    $edit || $action ? 'managecontacts' : 'view',
+    array_filter(['id' => $id, 'edit' => (int) $edit]),
+    get_string('companies', 'local_leadademy')
+);
 $company = $id ? companies::get($id) : null;
 $listurl = new moodle_url('/local/leadademy/companies.php');
 $viewurl = new moodle_url('/local/leadademy/company.php', ['id' => $id]);
@@ -46,8 +52,11 @@ if ($action === 'delete') {
     require_sesskey();
     if (!optional_param('confirm', 0, PARAM_BOOL)) {
         echo page::header('companies');
-        echo $OUTPUT->confirm(get_string('deletecompanyconfirm', 'local_leadademy', format_string($company->name)),
-            new moodle_url($viewurl, ['action' => 'delete', 'confirm' => 1, 'sesskey' => sesskey()]), $viewurl);
+        echo $OUTPUT->confirm(
+            get_string('deletecompanyconfirm', 'local_leadademy', format_string($company->name)),
+            new moodle_url($viewurl, ['action' => 'delete', 'confirm' => 1, 'sesskey' => sesskey()]),
+            $viewurl
+        );
         echo $OUTPUT->footer();
         exit;
     }
@@ -66,8 +75,12 @@ if ($edit) {
     if ($data = $form->get_data()) {
         $id = companies::save($data);
         fields::save_values(fields::COMPANY, $id, fields::from_form(fields::COMPANY, $data));
-        redirect(new moodle_url('/local/leadademy/company.php', ['id' => $id]), get_string('changessaved'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            new moodle_url('/local/leadademy/company.php', ['id' => $id]),
+            get_string('changessaved'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     }
     echo page::header('companies');
     echo $OUTPUT->heading(get_string($company ? 'editcompany' : 'addcompany', 'local_leadademy'), 2);
@@ -81,8 +94,12 @@ echo $OUTPUT->heading(format_string($company->name), 2);
 if (has_capability('local/leadademy:managecontacts', context_system::instance())) {
     echo html_writer::start_div('mb-3 d-flex gap-2');
     echo $OUTPUT->single_button(new moodle_url($viewurl, ['edit' => 1]), get_string('edit'), 'get');
-    echo $OUTPUT->single_button(new moodle_url($viewurl, ['action' => 'delete', 'sesskey' => sesskey()]),
-        get_string('delete'), 'get', ['type' => 'danger']);
+    echo $OUTPUT->single_button(
+        new moodle_url($viewurl, ['action' => 'delete', 'sesskey' => sesskey()]),
+        get_string('delete'),
+        'get',
+        ['type' => 'danger']
+    );
     echo html_writer::end_div();
 }
 
@@ -109,8 +126,10 @@ if (!$records) {
     $statuses = contacts::status_options();
     $items = [];
     foreach ($records as $contact) {
-        $items[] = html_writer::link(new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]),
-            s(contacts::name($contact))) . ' · ' . s($contact->email) . ' · ' . ($statuses[$contact->status] ?? '');
+        $items[] = html_writer::link(
+            new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]),
+            s(contacts::name($contact))
+        ) . ' · ' . s($contact->email) . ' · ' . ($statuses[$contact->status] ?? '');
     }
     echo html_writer::alist($items);
 }

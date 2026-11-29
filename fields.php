@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\fields;
 use local_leadademy\form\field_form;
 use local_leadademy\output\page;
@@ -65,8 +67,11 @@ if ($action === 'delete') {
     $field = $DB->get_record('local_leadademy_field', ['id' => $id], '*', MUST_EXIST);
     if (!optional_param('confirm', 0, PARAM_BOOL)) {
         echo page::header('fields');
-        echo $OUTPUT->confirm(get_string('deletefieldconfirm', 'local_leadademy', format_string($field->name)),
-            new moodle_url($url, ['action' => 'delete', 'id' => $id, 'confirm' => 1, 'sesskey' => sesskey()]), $url);
+        echo $OUTPUT->confirm(
+            get_string('deletefieldconfirm', 'local_leadademy', format_string($field->name)),
+            new moodle_url($url, ['action' => 'delete', 'id' => $id, 'confirm' => 1, 'sesskey' => sesskey()]),
+            $url
+        );
         echo $OUTPUT->footer();
         exit;
     }
@@ -75,8 +80,12 @@ if ($action === 'delete') {
 }
 
 echo page::header('fields');
-echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit']), get_string('addfield', 'local_leadademy'), 'get',
-    ['type' => 'primary', 'class' => 'mb-3']);
+echo $OUTPUT->single_button(
+    new moodle_url($url, ['action' => 'edit']),
+    get_string('addfield', 'local_leadademy'),
+    'get',
+    ['type' => 'primary', 'class' => 'mb-3']
+);
 
 foreach ([fields::CONTACT => 'contacts', fields::COMPANY => 'companies'] as $objecttype => $string) {
     echo $OUTPUT->heading(get_string($string, 'local_leadademy'), 3);
@@ -93,10 +102,14 @@ foreach ([fields::CONTACT => 'contacts', fields::COMPANY => 'companies'] as $obj
             format_string($field->name),
             html_writer::tag('code', s($field->shortname)),
             get_string('datatype_' . $field->datatype, 'local_leadademy'),
-            $OUTPUT->action_icon(new moodle_url($url, ['action' => 'edit', 'id' => $field->id]),
-                new pix_icon('t/edit', get_string('edit')))
-            . $OUTPUT->action_icon(new moodle_url($url, ['action' => 'delete', 'id' => $field->id, 'sesskey' => sesskey()]),
-                new pix_icon('t/delete', get_string('delete'))),
+            $OUTPUT->action_icon(
+                new moodle_url($url, ['action' => 'edit', 'id' => $field->id]),
+                new pix_icon('t/edit', get_string('edit'))
+            )
+            . $OUTPUT->action_icon(
+                new moodle_url($url, ['action' => 'delete', 'id' => $field->id, 'sesskey' => sesskey()]),
+                new pix_icon('t/delete', get_string('delete'))
+            ),
         ];
     }
     echo html_writer::table($table);

@@ -25,8 +25,10 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-    $ADMIN->add('localplugins', new admin_category('local_leadademy_category',
-        new lang_string('pluginname', 'local_leadademy')));
+    $ADMIN->add('localplugins', new admin_category(
+        'local_leadademy_category',
+        new lang_string('pluginname', 'local_leadademy')
+    ));
 
     $settings = new admin_settingpage(
         'local_leadademy',

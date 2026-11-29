@@ -64,7 +64,14 @@ final class activity {
      */
     public static function for_contact(int $contactid, int $limit = 200): array {
         global $DB;
-        return $DB->get_records('local_leadademy_activity', ['contactid' => $contactid], 'timecreated DESC, id DESC', '*', 0, $limit);
+        return $DB->get_records(
+            'local_leadademy_activity',
+            ['contactid' => $contactid],
+            'timecreated DESC, id DESC',
+            '*',
+            0,
+            $limit
+        );
     }
 
     /**

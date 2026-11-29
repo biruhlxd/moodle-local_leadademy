@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\activity;
 use local_leadademy\contacts;
 use local_leadademy\fields;
@@ -68,8 +70,12 @@ if ($action !== '') {
                 exit;
             }
             contacts::delete($id);
-            redirect(new moodle_url('/local/leadademy/index.php'), get_string('contactdeleted', 'local_leadademy'), null,
-                \core\output\notification::NOTIFY_SUCCESS);
+            redirect(
+                new moodle_url('/local/leadademy/index.php'),
+                get_string('contactdeleted', 'local_leadademy'),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
     }
     redirect($url);
 }
@@ -80,8 +86,12 @@ echo $OUTPUT->heading(s(contacts::name($contact)), 2);
 if ($canmanage) {
     echo html_writer::start_div('mb-3 d-flex flex-wrap gap-2');
     echo $OUTPUT->single_button(new moodle_url('/local/leadademy/edit.php', ['id' => $id]), get_string('edit'), 'get');
-    echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'delete', 'sesskey' => sesskey()]),
-        get_string('delete'), 'get', ['type' => 'danger']);
+    echo $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'delete', 'sesskey' => sesskey()]),
+        get_string('delete'),
+        'get',
+        ['type' => 'danger']
+    );
     echo html_writer::end_div();
 }
 
@@ -95,8 +105,10 @@ $details = [
     get_string('phone') => s($contact->phone),
     get_string('status', 'local_leadademy') => $statuses[$contact->status] ?? s($contact->status),
     get_string('company', 'local_leadademy') => $contact->companyid
-        ? html_writer::link(new moodle_url('/local/leadademy/company.php', ['id' => $contact->companyid]),
-            format_string($DB->get_field('local_leadademy_company', 'name', ['id' => $contact->companyid])))
+        ? html_writer::link(
+            new moodle_url('/local/leadademy/company.php', ['id' => $contact->companyid]),
+            format_string($DB->get_field('local_leadademy_company', 'name', ['id' => $contact->companyid]))
+        )
         : '',
     get_string('owner', 'local_leadademy') => page::user_name((int) $contact->ownerid),
     get_string('source', 'local_leadademy') => s($contact->source),
@@ -108,7 +120,9 @@ foreach (fields::definitions(fields::CONTACT) as $field) {
 }
 $tagnames = tags::for_contact($id);
 $details[get_string('tags', 'local_leadademy')] = implode(' ', array_map(
-    fn($t) => html_writer::span(format_string($t), 'badge bg-secondary badge-secondary'), $tagnames));
+    fn($t) => html_writer::span(format_string($t), 'badge bg-secondary badge-secondary'),
+    $tagnames
+));
 echo html_writer::start_tag('dl', ['class' => 'row']);
 foreach ($details as $label => $value) {
     echo html_writer::tag('dt', $label, ['class' => 'col-sm-4']);
@@ -124,14 +138,18 @@ if (!$user || $user->deleted) {
 } else {
     $profile = html_writer::link(new moodle_url('/user/profile.php', ['id' => $user->id]), fullname($user));
     echo html_writer::tag('p', get_string('linkedto', 'local_leadademy', $profile)
-        . ' · ' . get_string('lastaccess') . ': ' . ($user->lastaccess ? page::date((int) $user->lastaccess) : get_string('never')));
+        . ' · ' . get_string('lastaccess') . ': '
+        . ($user->lastaccess ? page::date((int) $user->lastaccess) : get_string('never')));
     $courses = enrol_get_all_users_courses($user->id, false, 'enablecompletion');
     if ($courses) {
         $items = [];
         foreach ($courses as $course) {
             $progress = \core_completion\progress::get_course_progress_percentage($course, $user->id);
-            $completed = $DB->record_exists_select('course_completions', 'course = ? AND userid = ? AND timecompleted > 0',
-                [$course->id, $user->id]);
+            $completed = $DB->record_exists_select(
+                'course_completions',
+                'course = ? AND userid = ? AND timecompleted > 0',
+                [$course->id, $user->id]
+            );
             $text = html_writer::link(new moodle_url('/course/view.php', ['id' => $course->id]), format_string($course->fullname));
             if ($completed) {
                 $text .= ' ' . html_writer::span(get_string('completed', 'completion'), 'badge bg-success badge-success');
@@ -172,7 +190,12 @@ if ($canmanage) {
     echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'class' => 'mb-3']);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'note']);
-    echo html_writer::label(get_string('addnote', 'local_leadademy'), 'leadademy-note', false, ['class' => 'sr-only visually-hidden']);
+    echo html_writer::label(
+        get_string('addnote', 'local_leadademy'),
+        'leadademy-note',
+        false,
+        ['class' => 'sr-only visually-hidden']
+    );
     echo html_writer::tag('textarea', '', ['name' => 'note', 'id' => 'leadademy-note', 'rows' => 2, 'class' => 'form-control mb-2',
         'placeholder' => get_string('addnote', 'local_leadademy'), 'required' => 'required']);
     echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('addnote', 'local_leadademy'),
@@ -189,9 +212,11 @@ if (!$entries) {
         $text = $entry->type === 'note'
             ? html_writer::tag('div', nl2br(s(activity::describe($entry))), ['class' => 'border-start border-3 ps-2'])
             : s(activity::describe($entry));
-        echo html_writer::tag('li',
+        echo html_writer::tag(
+            'li',
             html_writer::div(page::date((int) $entry->timecreated) . $by, 'small text-muted') . $text,
-            ['class' => 'mb-2']);
+            ['class' => 'mb-2']
+        );
     }
     echo html_writer::end_tag('ul');
 }

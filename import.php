@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\fields;
 use local_leadademy\form\import_form;
 use local_leadademy\import\csv_importer;
@@ -66,15 +68,21 @@ if ($result) {
         echo $OUTPUT->notification(get_string('importerrors', 'local_leadademy', count($items))
             . html_writer::alist(array_map('s', $items)), 'warning', false);
     }
-    echo $OUTPUT->single_button(new moodle_url('/local/leadademy/index.php'), get_string('tab_contacts', 'local_leadademy'),
-        'get');
+    echo $OUTPUT->single_button(
+        new moodle_url('/local/leadademy/index.php'),
+        get_string('tab_contacts', 'local_leadademy'),
+        'get'
+    );
 }
 
 $columns = csv_importer::COLUMNS;
 foreach (fields::definitions(fields::CONTACT) as $field) {
     $columns[] = $field->shortname;
 }
-echo html_writer::tag('p', get_string('importcolumns', 'local_leadademy',
-    implode(', ', array_map(fn($c) => html_writer::tag('code', s($c)), $columns))));
+echo html_writer::tag('p', get_string(
+    'importcolumns',
+    'local_leadademy',
+    implode(', ', array_map(fn($c) => html_writer::tag('code', s($c)), $columns))
+));
 $form->display();
 echo $OUTPUT->footer();

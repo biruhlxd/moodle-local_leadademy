@@ -41,8 +41,12 @@ class import_form extends \moodleform {
         $mform->addElement('filepicker', 'csvfile', get_string('file'), null, ['accepted_types' => ['.csv', '.txt']]);
         $mform->addRule('csvfile', null, 'required');
         $mform->addHelpButton('csvfile', 'csvfile', 'local_leadademy');
-        $mform->addElement('select', 'delimiter', get_string('csvdelimiter', 'tool_uploaduser'),
-            \csv_import_reader::get_delimiter_list());
+        $mform->addElement(
+            'select',
+            'delimiter',
+            get_string('csvdelimiter', 'tool_uploaduser'),
+            \csv_import_reader::get_delimiter_list()
+        );
         $mform->setDefault('delimiter', 'comma');
         $mform->addElement('select', 'encoding', get_string('encoding', 'tool_uploaduser'), \core_text::get_encodings());
         $mform->setDefault('encoding', 'UTF-8');
@@ -52,8 +56,12 @@ class import_form extends \moodleform {
         ]);
         $mform->addElement('select', 'status', get_string('defaultstatus', 'local_leadademy'), contacts::status_options());
         $mform->setDefault('status', 'lead');
-        $mform->addElement('select', 'listid', get_string('addtolist', 'local_leadademy'),
-            [0 => get_string('none')] + lists::menu());
+        $mform->addElement(
+            'select',
+            'listid',
+            get_string('addtolist', 'local_leadademy'),
+            [0 => get_string('none')] + lists::menu()
+        );
         $mform->addElement('text', 'tag', get_string('addtag', 'local_leadademy'));
         $mform->setType('tag', PARAM_TEXT);
         $mform->addElement('advcheckbox', 'consent', '', get_string('importconsent', 'local_leadademy'));

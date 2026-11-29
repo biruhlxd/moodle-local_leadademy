@@ -147,7 +147,8 @@ class provider implements
             }
             $fieldvalues = [];
             foreach (fields::values(fields::CONTACT, $contact->id) as $shortname => $value) {
-                $fieldvalues[$shortname] = isset($definitions[$shortname]) ? fields::display($definitions[$shortname], $value) : $value;
+                $fieldvalues[$shortname] = isset($definitions[$shortname])
+                    ? fields::display($definitions[$shortname], $value) : $value;
             }
             $timeline = [];
             foreach (activity::for_contact($contact->id, 0) as $entry) {

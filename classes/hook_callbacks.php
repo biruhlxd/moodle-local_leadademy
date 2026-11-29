@@ -30,8 +30,10 @@ class hook_callbacks {
      * @param \core\hook\navigation\primary_extend $hook
      */
     public static function primary_extend(\core\hook\navigation\primary_extend $hook): void {
-        if (during_initial_install() || !isloggedin() || isguestuser()
-                || !has_capability('local/leadademy:view', \context_system::instance())) {
+        if (
+            during_initial_install() || !isloggedin() || isguestuser()
+                || !has_capability('local/leadademy:view', \context_system::instance())
+        ) {
             return;
         }
         $hook->get_primaryview()->add(

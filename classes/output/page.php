@@ -53,7 +53,8 @@ final class page {
         if ($title === '' && isset(self::TABS[$script])) {
             $title = get_string(self::TABS[$script][0], 'local_leadademy');
         }
-        $PAGE->set_title(get_string('pluginname', 'local_leadademy') . ($title !== '' ? \moodle_page::TITLE_SEPARATOR . $title : ''));
+        $separator = $title !== '' ? \moodle_page::TITLE_SEPARATOR : '';
+        $PAGE->set_title(get_string('pluginname', 'local_leadademy') . $separator . $title);
         $PAGE->set_heading(get_string('pluginname', 'local_leadademy'));
     }
 
@@ -69,8 +70,11 @@ final class page {
         $tabs = [];
         foreach (self::TABS as $script => [$string, $capability]) {
             if (has_capability('local/leadademy:' . $capability, $context)) {
-                $tabs[] = new \tabobject($script, new \moodle_url("/local/leadademy/$script.php"),
-                    get_string($string, 'local_leadademy'));
+                $tabs[] = new \tabobject(
+                    $script,
+                    new \moodle_url("/local/leadademy/$script.php"),
+                    get_string($string, 'local_leadademy')
+                );
             }
         }
         return $OUTPUT->header() . $OUTPUT->tabtree($tabs, $current);
@@ -92,8 +96,11 @@ final class page {
      * @return string[] Names keyed by user id, with "none" first.
      */
     public static function owner_menu(): array {
-        $users = get_users_by_capability(\context_system::instance(), 'local/leadademy:managecontacts',
-            'u.id, ' . implode(', ', \core_user\fields::get_name_fields(true)));
+        $users = get_users_by_capability(
+            \context_system::instance(),
+            'local/leadademy:managecontacts',
+            'u.id, ' . implode(', ', \core_user\fields::get_name_fields(true))
+        );
         $users += get_admins();
         $menu = [];
         foreach ($users as $user) {

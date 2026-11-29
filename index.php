@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\companies;
 use local_leadademy\contacts;
 use local_leadademy\fields;
@@ -66,8 +68,12 @@ if ($download !== '') {
     foreach ($definitions as $field) {
         $columns[] = $field->shortname;
     }
-    \core\dataformat::download_data('contacts-' . date('Ymd'), 'csv', array_combine($columns, $columns),
-        new ArrayIterator($records), function ($contact) use ($definitions) {
+    \core\dataformat::download_data(
+        'contacts-' . date('Ymd'),
+        'csv',
+        array_combine($columns, $columns),
+        new ArrayIterator($records),
+        function ($contact) use ($definitions) {
             $row = [
                 $contact->email, $contact->firstname, $contact->lastname, $contact->phone, $contact->status,
                 (string) $contact->companyname, implode('; ', tags::for_contact($contact->id)),
@@ -78,7 +84,8 @@ if ($download !== '') {
                 $row[] = $field->datatype === 'date' && $value !== '' ? date('Y-m-d', (int) $value) : $value;
             }
             return $row;
-        });
+        }
+    );
     exit;
 }
 
@@ -139,8 +146,12 @@ $selects = [
 ];
 foreach ($selects as $name => $options) {
     if (count($options) > 1) {
-        echo html_writer::label(get_string('filter_' . $name, 'local_leadademy'), 'leadademy-' . $name, false,
-            ['class' => 'sr-only visually-hidden']);
+        echo html_writer::label(
+            get_string('filter_' . $name, 'local_leadademy'),
+            'leadademy-' . $name,
+            false,
+            ['class' => 'sr-only visually-hidden']
+        );
         echo html_writer::select($options, $name, $filters[$name], false, ['id' => 'leadademy-' . $name,
             'class' => 'form-select custom-select w-auto']);
     }
@@ -154,12 +165,19 @@ echo html_writer::end_tag('form');
 // Actions.
 echo html_writer::start_div('mb-3 d-flex flex-wrap gap-2');
 if ($canmanage) {
-    echo $OUTPUT->single_button(new moodle_url('/local/leadademy/edit.php'), get_string('addcontact', 'local_leadademy'),
-        'get', ['type' => 'primary']);
+    echo $OUTPUT->single_button(
+        new moodle_url('/local/leadademy/edit.php'),
+        get_string('addcontact', 'local_leadademy'),
+        'get',
+        ['type' => 'primary']
+    );
 }
 if (has_capability('local/leadademy:export', $context) && $total) {
-    echo $OUTPUT->single_button(new moodle_url($url, ['download' => 'csv', 'sesskey' => sesskey()]),
-        get_string('exportcsv', 'local_leadademy'), 'get');
+    echo $OUTPUT->single_button(
+        new moodle_url($url, ['download' => 'csv', 'sesskey' => sesskey()]),
+        get_string('exportcsv', 'local_leadademy'),
+        'get'
+    );
 }
 echo html_writer::end_div();
 
@@ -177,24 +195,35 @@ $table->attributes['class'] = 'generaltable table-sm';
 $table->head = [get_string('name'), get_string('email'), get_string('status', 'local_leadademy'),
     get_string('company', 'local_leadademy'), get_string('tags', 'local_leadademy'), get_string('added', 'local_leadademy')];
 if ($canmanage) {
-    array_unshift($table->head, html_writer::checkbox('selectall', 1, false, html_writer::span(get_string('selectall'),
-        'sr-only visually-hidden'), ['id' => 'leadademy-selectall', 'data-action' => 'toggle']));
+    array_unshift($table->head, html_writer::checkbox('selectall', 1, false, html_writer::span(
+        get_string('selectall'),
+        'sr-only visually-hidden'
+    ), ['id' => 'leadademy-selectall', 'data-action' => 'toggle']));
 }
 foreach ($records as $contact) {
     $row = [
         html_writer::link(new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]), s(contacts::name($contact))),
         s($contact->email),
         $statuses[$contact->status] ?? s($contact->status),
-        $contact->companyid ? html_writer::link(new moodle_url('/local/leadademy/company.php', ['id' => $contact->companyid]),
-            format_string($contact->companyname)) : '',
-        implode(' ', array_map(fn($t) => html_writer::span(format_string($t), 'badge bg-secondary badge-secondary'),
-            tags::for_contact($contact->id))),
+        $contact->companyid ? html_writer::link(
+            new moodle_url('/local/leadademy/company.php', ['id' => $contact->companyid]),
+            format_string($contact->companyname)
+        ) : '',
+        implode(' ', array_map(
+            fn($t) => html_writer::span(format_string($t), 'badge bg-secondary badge-secondary'),
+            tags::for_contact($contact->id)
+        )),
         page::date((int) $contact->timecreated),
     ];
     if ($canmanage) {
-        array_unshift($row, html_writer::checkbox('ids[]', $contact->id, false,
-            html_writer::span(get_string('select'), 'sr-only visually-hidden'), ['form' => 'leadademy-bulk',
-            'class' => 'leadademy-select']));
+        array_unshift($row, html_writer::checkbox(
+            'ids[]',
+            $contact->id,
+            false,
+            html_writer::span(get_string('select'), 'sr-only visually-hidden'),
+            ['form' => 'leadademy-bulk',
+            'class' => 'leadademy-select']
+        ));
     }
     $table->data[] = $row;
 }
@@ -214,8 +243,12 @@ if ($canmanage) {
     echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'id' => 'leadademy-bulk',
         'class' => 'd-flex gap-2 align-items-center']);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::label(get_string('withselected', 'local_leadademy'), 'leadademy-bulkchoice', false,
-        ['class' => 'sr-only visually-hidden']);
+    echo html_writer::label(
+        get_string('withselected', 'local_leadademy'),
+        'leadademy-bulkchoice',
+        false,
+        ['class' => 'sr-only visually-hidden']
+    );
     echo html_writer::select($actions, 'bulkchoice', '', false, ['id' => 'leadademy-bulkchoice',
         'class' => 'form-select custom-select w-auto']);
     echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('go'), 'class' => 'btn btn-secondary']);

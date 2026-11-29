@@ -89,8 +89,13 @@ final class sync {
         }
         $data = ['firstname' => $user->firstname, 'lastname' => $user->lastname];
         $email = contacts::normalise_email($user->email);
-        if (validate_email($email) && !$DB->record_exists_select('local_leadademy_contact',
-                'email = :email AND id <> :id', ['email' => $email, 'id' => $contact->id])) {
+        if (
+            validate_email($email) && !$DB->record_exists_select(
+                'local_leadademy_contact',
+                'email = :email AND id <> :id',
+                ['email' => $email, 'id' => $contact->id]
+            )
+        ) {
             $data['email'] = $email;
         }
         contacts::update($contact->id, $data, false);

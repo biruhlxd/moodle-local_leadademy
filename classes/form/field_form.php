@@ -77,9 +77,11 @@ class field_form extends \moodleform {
         $errors = parent::validation($data, $files);
         if (empty($data['id'])) {
             $shortname = \core_text::strtolower($data['shortname']);
-            if (in_array($shortname, csv_importer::COLUMNS, true)
+            if (
+                in_array($shortname, csv_importer::COLUMNS, true)
                     || $DB->record_exists('local_leadademy_field', ['objecttype' => $data['objecttype'],
-                        'shortname' => $data['shortname']])) {
+                        'shortname' => $data['shortname']])
+            ) {
                 $errors['shortname'] = get_string('shortnametaken', 'local_leadademy');
             }
         }

@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\companies;
 use local_leadademy\output\page;
 
@@ -43,8 +45,12 @@ echo html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' =>
 echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('search'), 'class' => 'btn btn-secondary']);
 echo html_writer::end_tag('form');
 if ($canmanage) {
-    echo $OUTPUT->single_button(new moodle_url('/local/leadademy/company.php', ['edit' => 1]),
-        get_string('addcompany', 'local_leadademy'), 'get', ['type' => 'primary']);
+    echo $OUTPUT->single_button(
+        new moodle_url('/local/leadademy/company.php', ['edit' => 1]),
+        get_string('addcompany', 'local_leadademy'),
+        'get',
+        ['type' => 'primary']
+    );
 }
 echo html_writer::end_div();
 
@@ -58,8 +64,10 @@ if (!$records) {
         get_string('contacts', 'local_leadademy')];
     foreach ($records as $company) {
         $table->data[] = [
-            html_writer::link(new moodle_url('/local/leadademy/company.php', ['id' => $company->id]),
-                format_string($company->name)),
+            html_writer::link(
+                new moodle_url('/local/leadademy/company.php', ['id' => $company->id]),
+                format_string($company->name)
+            ),
             s($company->domain),
             page::user_name((int) $company->ownerid),
             html_writer::link(new moodle_url('/local/leadademy/index.php', ['companyid' => $company->id]), $company->contacts),

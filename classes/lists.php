@@ -127,8 +127,10 @@ final class lists {
         }
         $now = time();
         if ($member) {
-            $DB->update_record('local_leadademy_list_member',
-                (object) ['id' => $member->id, 'status' => self::SUBSCRIBED, 'timesubscribed' => $now, 'timeunsubscribed' => 0]);
+            $DB->update_record(
+                'local_leadademy_list_member',
+                (object) ['id' => $member->id, 'status' => self::SUBSCRIBED, 'timesubscribed' => $now, 'timeunsubscribed' => 0]
+            );
         } else {
             $DB->insert_record('local_leadademy_list_member', (object) [
                 'listid' => $listid, 'contactid' => $contactid, 'status' => self::SUBSCRIBED, 'timesubscribed' => $now,
@@ -150,8 +152,10 @@ final class lists {
         if (!$member || $member->status === self::UNSUBSCRIBED) {
             return;
         }
-        $DB->update_record('local_leadademy_list_member',
-            (object) ['id' => $member->id, 'status' => self::UNSUBSCRIBED, 'timeunsubscribed' => time()]);
+        $DB->update_record(
+            'local_leadademy_list_member',
+            (object) ['id' => $member->id, 'status' => self::UNSUBSCRIBED, 'timeunsubscribed' => time()]
+        );
         activity::add($contactid, 'listleft', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid])]);
     }
 

@@ -64,8 +64,11 @@ final class fields {
             $DB->update_record('local_leadademy_field', $record);
             return (int) $data->id;
         }
-        $record->sortorder = (int) $DB->get_field('local_leadademy_field', 'COALESCE(MAX(sortorder), 0) + 1',
-            ['objecttype' => $record->objecttype]);
+        $record->sortorder = (int) $DB->get_field(
+            'local_leadademy_field',
+            'COALESCE(MAX(sortorder), 0) + 1',
+            ['objecttype' => $record->objecttype]
+        );
         return $DB->insert_record('local_leadademy_field', $record);
     }
 
@@ -131,8 +134,10 @@ final class fields {
             } else if ($existing) {
                 $DB->set_field('local_leadademy_fieldvalue', 'value', $value, ['id' => $existing->id]);
             } else {
-                $DB->insert_record('local_leadademy_fieldvalue',
-                    (object) ['fieldid' => $field->id, 'objectid' => $objectid, 'value' => $value]);
+                $DB->insert_record(
+                    'local_leadademy_fieldvalue',
+                    (object) ['fieldid' => $field->id, 'objectid' => $objectid, 'value' => $value]
+                );
             }
         }
     }
@@ -145,9 +150,11 @@ final class fields {
      */
     public static function delete_values(string $objecttype, int $objectid): void {
         global $DB;
-        $DB->delete_records_select('local_leadademy_fieldvalue',
+        $DB->delete_records_select(
+            'local_leadademy_fieldvalue',
             'objectid = :objectid AND fieldid IN (SELECT id FROM {local_leadademy_field} WHERE objecttype = :objecttype)',
-            ['objectid' => $objectid, 'objecttype' => $objecttype]);
+            ['objectid' => $objectid, 'objecttype' => $objecttype]
+        );
     }
 
     /**
@@ -267,7 +274,8 @@ final class fields {
             $name = 'field_' . $field->shortname;
             if (property_exists($data, $name)) {
                 $value = $data->$name;
-                $values[$field->shortname] = ($value === null || $value === 0 && $field->datatype === 'date') ? '' : (string) $value;
+                $empty = $value === null || ($value === 0 && $field->datatype === 'date');
+                $values[$field->shortname] = $empty ? '' : (string) $value;
             }
         }
         return $values;

@@ -24,6 +24,8 @@
 
 require('../../config.php');
 
+require_login(null, false);
+
 use local_leadademy\form\list_form;
 use local_leadademy\lists;
 use local_leadademy\output\page;
@@ -61,8 +63,11 @@ if ($action === 'deletelist' || $action === 'deletetag') {
     $name = $DB->get_field($islist ? 'local_leadademy_list' : 'local_leadademy_tag', 'name', ['id' => $id], MUST_EXIST);
     if (!optional_param('confirm', 0, PARAM_BOOL)) {
         echo page::header('lists');
-        echo $OUTPUT->confirm(get_string($islist ? 'deletelistconfirm' : 'deletetagconfirm', 'local_leadademy',
-            format_string($name)), new moodle_url($url, ['action' => $action, 'id' => $id, 'confirm' => 1,
+        echo $OUTPUT->confirm(get_string(
+            $islist ? 'deletelistconfirm' : 'deletetagconfirm',
+            'local_leadademy',
+            format_string($name)
+        ), new moodle_url($url, ['action' => $action, 'id' => $id, 'confirm' => 1,
             'sesskey' => sesskey()]), $url);
         echo $OUTPUT->footer();
         exit;
@@ -75,8 +80,12 @@ echo page::header('lists');
 
 echo $OUTPUT->heading(get_string('lists', 'local_leadademy'), 3);
 if ($canmanage) {
-    echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'editlist']), get_string('addlist', 'local_leadademy'),
-        'get', ['type' => 'primary', 'class' => 'mb-3']);
+    echo $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'editlist']),
+        get_string('addlist', 'local_leadademy'),
+        'get',
+        ['type' => 'primary', 'class' => 'mb-3']
+    );
 }
 $records = lists::all();
 if (!$records) {
@@ -89,10 +98,14 @@ if (!$records) {
     foreach ($records as $list) {
         $actions = '';
         if ($canmanage) {
-            $actions = $OUTPUT->action_icon(new moodle_url($url, ['action' => 'editlist', 'id' => $list->id]),
-                new pix_icon('t/edit', get_string('edit')))
-                . $OUTPUT->action_icon(new moodle_url($url, ['action' => 'deletelist', 'id' => $list->id, 'sesskey' => sesskey()]),
-                new pix_icon('t/delete', get_string('delete')));
+            $actions = $OUTPUT->action_icon(
+                new moodle_url($url, ['action' => 'editlist', 'id' => $list->id]),
+                new pix_icon('t/edit', get_string('edit'))
+            )
+                . $OUTPUT->action_icon(
+                    new moodle_url($url, ['action' => 'deletelist', 'id' => $list->id, 'sesskey' => sesskey()]),
+                    new pix_icon('t/delete', get_string('delete'))
+                );
         }
         $table->data[] = [
             format_string($list->name),

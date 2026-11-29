@@ -57,15 +57,29 @@ class contact_form extends \moodleform {
         $mform->addRule('phone', null, 'maxlength', 30, 'client');
         $mform->addElement('select', 'status', get_string('status', 'local_leadademy'), contacts::status_options());
         $mform->setDefault('status', 'lead');
-        $mform->addElement('autocomplete', 'companyid', get_string('company', 'local_leadademy'),
-            [0 => get_string('none')] + companies::menu());
+        $mform->addElement(
+            'autocomplete',
+            'companyid',
+            get_string('company', 'local_leadademy'),
+            [0 => get_string('none')] + companies::menu()
+        );
         $mform->addElement('select', 'ownerid', get_string('owner', 'local_leadademy'), page::owner_menu());
 
         $tagnames = array_values(tags::menu());
-        $mform->addElement('autocomplete', 'tags', get_string('tags', 'local_leadademy'),
-            array_combine($tagnames, $tagnames) ?: [], ['multiple' => true, 'tags' => true]);
-        $mform->addElement('autocomplete', 'lists', get_string('lists', 'local_leadademy'), lists::menu(),
-            ['multiple' => true]);
+        $mform->addElement(
+            'autocomplete',
+            'tags',
+            get_string('tags', 'local_leadademy'),
+            array_combine($tagnames, $tagnames) ?: [],
+            ['multiple' => true, 'tags' => true]
+        );
+        $mform->addElement(
+            'autocomplete',
+            'lists',
+            get_string('lists', 'local_leadademy'),
+            lists::menu(),
+            ['multiple' => true]
+        );
         $mform->addHelpButton('lists', 'lists', 'local_leadademy');
 
         fields::add_to_form($mform, fields::CONTACT);

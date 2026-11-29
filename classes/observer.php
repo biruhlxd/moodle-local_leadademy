@@ -109,8 +109,12 @@ class observer {
     public static function badge_awarded(\core\event\badge_awarded $event): void {
         global $DB;
         $name = $DB->get_field('badge', 'name', ['id' => $event->objectid]);
-        self::record((int) $event->relateduserid, 'badgeawarded', ['badge' => format_string((string) $name)],
-            (int) $event->timecreated);
+        self::record(
+            (int) $event->relateduserid,
+            'badgeawarded',
+            ['badge' => format_string((string) $name)],
+            (int) $event->timecreated
+        );
     }
 
     /**
