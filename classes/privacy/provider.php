@@ -24,6 +24,7 @@ use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_leadademy\activity;
+use local_leadademy\consent;
 use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\lists;
@@ -82,6 +83,18 @@ class provider implements
             'userid' => 'privacy:metadata:activity:userid',
             'timecreated' => 'privacy:metadata:timecreated',
         ], 'privacy:metadata:activity');
+        $collection->add_database_table('local_leadademy_consent', [
+            'status' => 'privacy:metadata:consent:status',
+            'source' => 'privacy:metadata:consent:source',
+            'ip' => 'privacy:metadata:consent:ip',
+            'wording' => 'privacy:metadata:consent:wording',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:consent');
+        $collection->add_database_table('local_leadademy_form_submission', [
+            'data' => 'privacy:metadata:form_submission:data',
+            'ip' => 'privacy:metadata:form_submission:ip',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:form_submission');
         return $collection;
     }
 
@@ -163,6 +176,16 @@ class provider implements
                     'timeunsubscribed' => $list->timeunsubscribed ? transform::datetime($list->timeunsubscribed) : '',
                 ];
             }
+            $consents = [];
+            foreach (consent::history($contact->id) as $row) {
+                $consents[] = ['status' => $row->status, 'source' => $row->source, 'wording' => $row->wording,
+                    'time' => transform::datetime($row->timecreated)];
+            }
+            $submissions = [];
+            foreach ($DB->get_records('local_leadademy_form_submission', ['contactid' => $contact->id], 'id') as $row) {
+                $submissions[] = ['form' => (string) $DB->get_field('local_leadademy_form', 'name', ['id' => $row->formid]),
+                    'data' => (array) json_decode((string) $row->data, true), 'time' => transform::datetime($row->timecreated)];
+            }
             writer::with_context($context)->export_data(array_merge($subcontext, [$contact->email]), (object) [
                 'email' => $contact->email,
                 'firstname' => $contact->firstname,
@@ -175,6 +198,8 @@ class provider implements
                 'tags' => array_values(tags::for_contact($contact->id)),
                 'lists' => $memberships,
                 'timeline' => $timeline,
+                'consent' => $consents,
+                'formsubmissions' => $submissions,
             ]);
         }
     }

@@ -27,11 +27,13 @@ require('../../config.php');
 require_login(null, false);
 
 use local_leadademy\activity;
+use local_leadademy\consent;
 use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\lists;
 use local_leadademy\output\page;
 use local_leadademy\tags;
+use local_leadademy\tokens;
 
 $id = required_param('id', PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -162,6 +164,26 @@ if (!$user || $user->deleted) {
     } else {
         echo html_writer::tag('p', get_string('nocourses', 'local_leadademy'), ['class' => 'text-muted']);
     }
+}
+
+// Consent.
+echo $OUTPUT->heading(get_string('consent', 'local_leadademy'), 3);
+$current = consent::current($id);
+if (!$current) {
+    echo html_writer::tag('p', get_string('consentnone', 'local_leadademy'), ['class' => 'text-muted']);
+} else {
+    $a = (object) ['source' => s($current->source), 'time' => page::date((int) $current->timecreated)];
+    echo html_writer::tag('p', get_string('consent_' . $current->status, 'local_leadademy', $a));
+    if ($current->wording !== '') {
+        echo html_writer::tag('blockquote', s($current->wording), ['class' => 'small text-muted border-start ps-2']);
+    }
+}
+if ($canmanage) {
+    echo html_writer::tag('p', html_writer::link(
+        tokens::url(tokens::PREFS, $id),
+        get_string('prefslinkstaff', 'local_leadademy'),
+        ['target' => '_blank']
+    ), ['class' => 'small']);
 }
 
 // Lists.

@@ -28,7 +28,9 @@ final class page {
     private const TABS = [
         'index' => ['tab_contacts', 'view'],
         'companies' => ['tab_companies', 'view'],
+        'segments' => ['tab_segments', 'view'],
         'lists' => ['tab_lists', 'view'],
+        'forms' => ['tab_forms', 'managecontacts'],
         'fields' => ['tab_fields', 'managesettings'],
         'import' => ['tab_import', 'managecontacts'],
     ];

@@ -31,6 +31,7 @@ use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\lists;
 use local_leadademy\output\page;
+use local_leadademy\segments;
 use local_leadademy\tags;
 
 $filters = [
@@ -40,6 +41,7 @@ $filters = [
     'listid' => optional_param('listid', 0, PARAM_INT),
     'companyid' => optional_param('companyid', 0, PARAM_INT),
     'ownerid' => optional_param('ownerid', 0, PARAM_INT),
+    'segmentid' => optional_param('segmentid', 0, PARAM_INT),
 ];
 $page = optional_param('page', 0, PARAM_INT);
 $download = optional_param('download', '', PARAM_ALPHA);
@@ -139,6 +141,7 @@ echo html_writer::label(get_string('search'), 'leadademy-q', false, ['class' => 
 echo html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'leadademy-q', 'value' => $filters['q'],
     'class' => 'form-control w-auto', 'placeholder' => get_string('searchcontacts', 'local_leadademy')]);
 $selects = [
+    'segmentid' => [0 => get_string('allsegments', 'local_leadademy')] + array_map('format_string', segments::menu()),
     'status' => ['' => get_string('allstatuses', 'local_leadademy')] + contacts::status_options(),
     'tagid' => [0 => get_string('alltags', 'local_leadademy')] + array_map('format_string', $tagmenu),
     'listid' => [0 => get_string('alllists', 'local_leadademy')] + array_map('format_string', $listmenu),

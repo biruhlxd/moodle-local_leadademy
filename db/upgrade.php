@@ -35,8 +35,10 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
     if ($oldversion < 2026113000) {
         // Consent history, signup forms and segments.
         $file = __DIR__ . '/install.xml';
-        foreach (['local_leadademy_consent', 'local_leadademy_form', 'local_leadademy_form_submission',
-                'local_leadademy_segment'] as $table) {
+        foreach (
+            ['local_leadademy_consent', 'local_leadademy_form', 'local_leadademy_form_submission',
+                'local_leadademy_segment'] as $table
+        ) {
             if (!$dbman->table_exists($table)) {
                 $dbman->install_one_table_from_xmldb_file($file, $table);
             }

@@ -31,7 +31,8 @@ final class activity {
     /** @var string[] Entry types; each has a string activity_<type>. */
     public const TYPES = [
         'created', 'imported', 'synced', 'updated', 'note', 'userlinked', 'userunlinked', 'tagadded', 'tagremoved',
-        'listjoined', 'listleft', 'enrolled', 'unenrolled', 'activitycompleted', 'coursecompleted', 'badgeawarded',
+        'listjoined', 'listleft', 'listpending', 'formsubmitted', 'consentgranted', 'consentwithdrawn', 'enrolled', 'unenrolled',
+        'activitycompleted', 'coursecompleted', 'badgeawarded',
     ];
 
     /**

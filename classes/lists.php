@@ -176,4 +176,46 @@ final class lists {
             self::subscribe($contactid, $listid, true);
         }
     }
+
+    /**
+     * Put a contact on a list waiting for them to confirm (double opt-in).
+     *
+     * @param int $contactid
+     * @param int $listid
+     * @return bool Whether they now wait to confirm (false when already subscribed).
+     */
+    public static function add_pending(int $contactid, int $listid): bool {
+        global $DB;
+        $member = $DB->get_record('local_leadademy_list_member', ['listid' => $listid, 'contactid' => $contactid]);
+        if ($member && in_array($member->status, [self::SUBSCRIBED, self::PENDING], true)) {
+            return $member->status === self::PENDING;
+        }
+        if ($member) {
+            // They left the list before and asked to join again.
+            $DB->set_field('local_leadademy_list_member', 'status', self::PENDING, ['id' => $member->id]);
+        } else {
+            $DB->insert_record('local_leadademy_list_member', (object) [
+                'listid' => $listid, 'contactid' => $contactid, 'status' => self::PENDING,
+            ]);
+        }
+        activity::add($contactid, 'listpending', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid])]);
+        return true;
+    }
+
+    /**
+     * Subscribe a contact to every list they wait to confirm.
+     *
+     * @param int $contactid
+     * @return int How many lists were confirmed.
+     */
+    public static function confirm_pending(int $contactid): int {
+        $count = 0;
+        foreach (self::for_contact($contactid) as $listid => $list) {
+            if ($list->status === self::PENDING) {
+                self::subscribe($contactid, $listid, true);
+                $count++;
+            }
+        }
+        return $count;
+    }
 }

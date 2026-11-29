@@ -169,6 +169,8 @@ final class contacts {
         $DB->delete_records('local_leadademy_contact_tag', ['contactid' => $id]);
         $DB->delete_records('local_leadademy_list_member', ['contactid' => $id]);
         $DB->delete_records('local_leadademy_activity', ['contactid' => $id]);
+        $DB->delete_records('local_leadademy_consent', ['contactid' => $id]);
+        $DB->delete_records('local_leadademy_form_submission', ['contactid' => $id]);
         fields::delete_values(fields::CONTACT, $id);
         $DB->delete_records(self::TABLE, ['id' => $id]);
     }
@@ -210,7 +212,7 @@ final class contacts {
     /**
      * Find contacts.
      *
-     * @param array $filters q (text), status, tagid, listid, companyid, ownerid.
+     * @param array $filters q (text), status, tagid, listid, companyid, ownerid, segmentid.
      * @param int $page
      * @param int $perpage 0 for all.
      * @return array [contacts keyed by id, total count]
@@ -266,6 +268,11 @@ final class contacts {
         if (!empty($filters['tagid'])) {
             $where[] = 'EXISTS (SELECT 1 FROM {local_leadademy_contact_tag} ct WHERE ct.contactid = c.id AND ct.tagid = :tagid)';
             $params['tagid'] = (int) $filters['tagid'];
+        }
+        if (!empty($filters['segmentid']) && ($segment = segments::get((int) $filters['segmentid'], IGNORE_MISSING))) {
+            [$sql, $segmentparams] = segments::sql($segment);
+            $where[] = $sql;
+            $params += $segmentparams;
         }
         if (!empty($filters['listid'])) {
             $where[] = "EXISTS (SELECT 1 FROM {local_leadademy_list_member} lm
