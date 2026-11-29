@@ -32,7 +32,7 @@ final class activity {
     public const TYPES = [
         'created', 'imported', 'synced', 'updated', 'note', 'userlinked', 'userunlinked', 'tagadded', 'tagremoved',
         'listjoined', 'listleft', 'listpending', 'formsubmitted', 'consentgranted', 'consentwithdrawn', 'enrolled', 'unenrolled',
-        'activitycompleted', 'coursecompleted', 'badgeawarded',
+        'activitycompleted', 'coursecompleted', 'badgeawarded', 'campaignsent', 'campaignopened', 'campaignclicked',
     ];
 
     /**

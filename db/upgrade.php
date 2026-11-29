@@ -49,7 +49,8 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
     if ($oldversion < 2026113001) {
         // Templates and campaigns.
         $file = __DIR__ . '/install.xml';
-        $tables = ['local_leadademy_template', 'local_leadademy_campaign', 'local_leadademy_campaign_send', 'local_leadademy_click'];
+        $tables = ['local_leadademy_template', 'local_leadademy_campaign', 'local_leadademy_campaign_send',
+            'local_leadademy_click'];
         foreach ($tables as $table) {
             if (!$dbman->table_exists($table)) {
                 $dbman->install_one_table_from_xmldb_file($file, $table);

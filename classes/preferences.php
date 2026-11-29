@@ -67,14 +67,15 @@ final class preferences {
      * Take the contact off every list and withdraw their consent.
      *
      * @param int $contactid
+     * @param string $source Recorded with the withdrawn consent, such as prefs or campaign:3.
      */
-    public static function unsubscribe_all(int $contactid): void {
+    public static function unsubscribe_all(int $contactid, string $source = 'prefs'): void {
         foreach (self::lists($contactid) as $listid => $list) {
             lists::unsubscribe($contactid, $listid);
         }
         $current = consent::current($contactid);
         if (!$current || $current->status !== consent::WITHDRAWN) {
-            consent::record($contactid, consent::WITHDRAWN, 'prefs');
+            consent::record($contactid, consent::WITHDRAWN, $source);
         }
     }
 }

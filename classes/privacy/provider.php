@@ -95,18 +95,32 @@ class provider implements
             'ip' => 'privacy:metadata:form_submission:ip',
             'timecreated' => 'privacy:metadata:timecreated',
         ], 'privacy:metadata:form_submission');
+        $collection->add_database_table('local_leadademy_campaign_send', [
+            'status' => 'privacy:metadata:campaign_send:status',
+            'timesent' => 'privacy:metadata:campaign_send:timesent',
+            'timeopened' => 'privacy:metadata:campaign_send:timeopened',
+            'timeclicked' => 'privacy:metadata:campaign_send:timeclicked',
+        ], 'privacy:metadata:campaign_send');
+        $collection->add_database_table('local_leadademy_click', [
+            'url' => 'privacy:metadata:click:url',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:click');
+        $collection->add_database_table('local_leadademy_campaign', [
+            'usermodified' => 'privacy:metadata:campaign:usermodified',
+        ], 'privacy:metadata:campaign');
         return $collection;
     }
 
     /**
-     * SQL that finds whether a user appears anywhere, with :u1 to :u5 as the user id.
+     * SQL that finds whether a user appears anywhere, with :u1 to :u6 as the user id.
      *
      * @return string
      */
     private static function user_exists_sql(): string {
         return "EXISTS (SELECT 1 FROM {local_leadademy_contact} WHERE userid = :u1 OR ownerid = :u2 OR usermodified = :u3)
              OR EXISTS (SELECT 1 FROM {local_leadademy_company} WHERE ownerid = :u4)
-             OR EXISTS (SELECT 1 FROM {local_leadademy_activity} WHERE userid = :u5)";
+             OR EXISTS (SELECT 1 FROM {local_leadademy_activity} WHERE userid = :u5)
+             OR EXISTS (SELECT 1 FROM {local_leadademy_campaign} WHERE usermodified = :u6)";
     }
 
     /**
@@ -119,7 +133,7 @@ class provider implements
         $contextlist = new contextlist();
         $contextlist->add_from_sql(
             "SELECT id FROM {context} WHERE contextlevel = :level AND (" . self::user_exists_sql() . ")",
-            ['level' => CONTEXT_SYSTEM, 'u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid]
+            ['level' => CONTEXT_SYSTEM] + array_fill_keys(['u1', 'u2', 'u3', 'u4', 'u5', 'u6'], $userid)
         );
         return $contextlist;
     }
@@ -138,6 +152,7 @@ class provider implements
         }
         $userlist->add_from_sql('ownerid', "SELECT ownerid FROM {local_leadademy_company} WHERE ownerid <> 0", []);
         $userlist->add_from_sql('userid', "SELECT userid FROM {local_leadademy_activity} WHERE userid <> 0", []);
+        $userlist->add_from_sql('usermodified', "SELECT usermodified FROM {local_leadademy_campaign} WHERE usermodified <> 0", []);
     }
 
     /**
@@ -186,6 +201,17 @@ class provider implements
                 $submissions[] = ['form' => (string) $DB->get_field('local_leadademy_form', 'name', ['id' => $row->formid]),
                     'data' => (array) json_decode((string) $row->data, true), 'time' => transform::datetime($row->timecreated)];
             }
+            $emails = [];
+            $sql = "SELECT s.*, ca.name FROM {local_leadademy_campaign_send} s
+                      JOIN {local_leadademy_campaign} ca ON ca.id = s.campaignid
+                     WHERE s.contactid = ? ORDER BY s.id";
+            foreach ($DB->get_records_sql($sql, [$contact->id]) as $row) {
+                $emails[] = ['campaign' => $row->name, 'status' => $row->status,
+                    'sent' => $row->timesent ? transform::datetime($row->timesent) : '',
+                    'opened' => $row->timeopened ? transform::datetime($row->timeopened) : '',
+                    'clicked' => $row->timeclicked ? transform::datetime($row->timeclicked) : '',
+                    'links' => $DB->get_fieldset_select('local_leadademy_click', 'url', 'sendid = ?', [$row->id])];
+            }
             writer::with_context($context)->export_data(array_merge($subcontext, [$contact->email]), (object) [
                 'email' => $contact->email,
                 'firstname' => $contact->firstname,
@@ -200,6 +226,7 @@ class provider implements
                 'timeline' => $timeline,
                 'consent' => $consents,
                 'formsubmissions' => $submissions,
+                'campaignemails' => $emails,
             ]);
         }
     }
@@ -223,6 +250,7 @@ class provider implements
         $DB->set_field_select('local_leadademy_contact', 'usermodified', 0, 'usermodified <> 0');
         $DB->set_field_select('local_leadademy_company', 'ownerid', 0, 'ownerid <> 0');
         $DB->set_field_select('local_leadademy_activity', 'userid', 0, 'userid <> 0');
+        $DB->set_field_select('local_leadademy_campaign', 'usermodified', 0, 'usermodified <> 0');
     }
 
     /**
@@ -264,5 +292,6 @@ class provider implements
         $DB->set_field('local_leadademy_contact', 'usermodified', 0, ['usermodified' => $userid]);
         $DB->set_field('local_leadademy_company', 'ownerid', 0, ['ownerid' => $userid]);
         $DB->set_field('local_leadademy_activity', 'userid', 0, ['userid' => $userid]);
+        $DB->set_field('local_leadademy_campaign', 'usermodified', 0, ['usermodified' => $userid]);
     }
 }

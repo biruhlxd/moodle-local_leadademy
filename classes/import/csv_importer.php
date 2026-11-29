@@ -17,6 +17,7 @@
 namespace local_leadademy\import;
 
 use local_leadademy\companies;
+use local_leadademy\consent;
 use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\lists;
@@ -54,7 +55,7 @@ final class csv_importer {
      *     status (for new contacts without one), source.
      */
     public function __construct(array $options = []) {
-        $this->options = $options + ['duplicates' => self::SKIP, 'listid' => 0, 'tag' => '', 'status' => 'lead',
+        $this->options = $options + ['duplicates' => self::SKIP, 'listid' => 0, 'tag' => '', 'status' => 'lead', 'consent' => '',
             'source' => 'import'];
         foreach (fields::definitions(fields::CONTACT) as $field) {
             $this->fields[\core_text::strtolower($field->shortname)] = $field;
@@ -159,6 +160,9 @@ final class csv_importer {
         } else {
             $contact = contacts::create($data + ['email' => $email, 'status' => contacts::clean_status($this->options['status']),
                 'source' => $this->options['source']], 'imported');
+            if ($this->options['consent'] !== '') {
+                consent::record($contact->id, consent::GRANTED, 'import', $this->options['consent']);
+            }
             $this->result['created']++;
         }
         fields::save_values(fields::CONTACT, $contact->id, $fieldvalues);

@@ -45,6 +45,7 @@ if ($data = $form->get_data()) {
         'tag' => trim($data->tag),
         'status' => $data->status,
         'source' => 'import',
+        'consent' => get_string('importconsent', 'local_leadademy'),
     ]);
     try {
         $result = $importer->import($form->get_file_content('csvfile'), $data->encoding, $data->delimiter);

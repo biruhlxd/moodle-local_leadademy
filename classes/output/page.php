@@ -31,6 +31,7 @@ final class page {
         'segments' => ['tab_segments', 'view'],
         'lists' => ['tab_lists', 'view'],
         'forms' => ['tab_forms', 'managecontacts'],
+        'campaigns' => ['tab_campaigns', 'managecampaigns'],
         'fields' => ['tab_fields', 'managesettings'],
         'import' => ['tab_import', 'managecontacts'],
     ];

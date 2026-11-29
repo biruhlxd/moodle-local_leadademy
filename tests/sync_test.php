@@ -110,8 +110,8 @@ final class sync_test extends \advanced_testcase {
         foreach ($users as $user) {
             $this->assertNotNull(contacts::get_by_userid($user->id));
         }
-        // Admin too; guest never.
-        $this->assertNotNull(contacts::get_by_userid(get_admin()->id));
+        // Staff (here the admin) and the guest are left out.
+        $this->assertNull(contacts::get_by_userid(get_admin()->id));
         $this->assertNull(contacts::get_by_userid(guest_user()->id));
     }
 

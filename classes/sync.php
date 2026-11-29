@@ -61,7 +61,7 @@ final class sync {
             activity::add($contact->id, 'userlinked', ['username' => $user->username]);
             return $contact;
         }
-        if (!$create) {
+        if (!$create || (!get_config('local_leadademy', 'syncstaff') && self::is_staff($userid))) {
             return null;
         }
         return contacts::create([
@@ -73,6 +73,20 @@ final class sync {
             'source' => 'moodle',
             'userid' => $userid,
         ], 'synced');
+    }
+
+    /**
+     * Whether a user is staff: a site admin or someone with a role on the whole site (such as manager).
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public static function is_staff(int $userid): bool {
+        global $DB;
+        return is_siteadmin($userid) || $DB->record_exists(
+            'role_assignments',
+            ['userid' => $userid, 'contextid' => \context_system::instance()->id]
+        );
     }
 
     /**
