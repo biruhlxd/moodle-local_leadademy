@@ -4,8 +4,9 @@ A CRM inside Moodle: one list of everyone the site deals with (leads, subscriber
 companies they work for, mailing lists and tags, and a timeline per contact that mixes CRM entries with what the person
 does in Moodle (enrolments, completions, badges).
 
-Status: 0.1.0 alpha, phase 1 of the spec (contacts, companies, tags, lists, custom fields, timeline, CSV import and
-export, Moodle user sync, privacy). Campaigns, forms, automations and pipelines follow.
+Status: 0.2.0 alpha, phases 1 and 2 of the spec (contacts, companies, tags, lists, custom fields, timeline, CSV import and
+export, Moodle user sync, privacy; signup forms, double opt-in, consent, preference page, segments). Campaigns,
+automations and pipelines follow.
 
 - Requires Moodle 4.5 or later.
 - Install into `local/leadademy`.
