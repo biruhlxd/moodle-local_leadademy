@@ -100,7 +100,7 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        $field = new xmldb_field('branch', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'parentid');
+        $field = new xmldb_field('branch', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null, 'parentid');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
