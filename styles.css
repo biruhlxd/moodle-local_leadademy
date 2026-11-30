@@ -1,0 +1,20 @@
+/* Moodle 4.5 uses Bootstrap 4, which lacks these Bootstrap 5 utilities used on Leadademy pages. */
+.path-local-leadademy .gap-2 {
+    gap: .5rem;
+}
+
+.path-local-leadademy .gap-3 {
+    gap: 1rem;
+}
+
+.path-local-leadademy .fw-bold {
+    font-weight: bold;
+}
+
+.path-local-leadademy .text-end {
+    text-align: right;
+}
+
+.path-local-leadademy .ms-auto {
+    margin-left: auto;
+}

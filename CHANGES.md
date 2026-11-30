@@ -8,6 +8,8 @@ First stable release.
   wait until the person confirms by email; the confirmation page asks for a click, so mail scanners cannot confirm.
 - PostgreSQL fixes in the campaign queue and date trigger queries.
 - JavaScript built with Moodle's grunt.
+- Spacing on Moodle 4.5, which uses Bootstrap 4.
+- Tested with PHPUnit on Moodle 4.5, 5.2 and 5.3, and Behat on 5.3; a live email test through SMTP.
 
 ## 0.6.0 (2026-11-30)
 

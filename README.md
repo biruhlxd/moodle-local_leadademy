@@ -29,6 +29,25 @@ companies they work for, and a timeline per contact that mixes CRM entries with 
 - Site administration > Plugins > Local plugins > Leadademy > Settings: who becomes a contact, the sender, postal
   address, consent and tracking.
 
+## Getting started
+
+1. In the settings, enter the sender name and address, your postal address (shown in every email) and, if you want,
+   your own SMTP server.
+2. Add contacts by hand, by CSV import, from Moodle users, or with a sign-up form (Forms tab: link to it or embed it).
+3. Make a list, then send a campaign to it (Campaigns tab), or build an automation (Automations tab): pick a trigger,
+   add steps, try it with the dry run and press Activate. Automations and campaigns run on Moodle's cron.
+4. Track sales on the Deals tab and follow-ups on the Tasks tab; the Dashboard sums up the last 30 days.
+
+## For developers
+
+Other plugins can add automation triggers and steps through the `\local_leadademy\hook\automation_types` hook
+(register a callback in your plugin's `db/hooks.php`):
+
+- `add_trigger('local_example:invoiced', 'Invoice sent')` adds a trigger to the menu. Let contacts in with
+  `\local_leadademy\automation\engine::trigger($contactid, 'local_example:invoiced')`.
+- `add_action($action)` adds a step: extend `\local_leadademy\automation\action` (type, name, optional form fields,
+  description and `execute($contact, $config)`).
+
 ## Licence
 
 GNU GPL v3 or later.
