@@ -255,6 +255,9 @@ if ($campaign) {
             'stat_skipped' => $stats->skipped,
             'stat_queued' => $stats->queued,
         ];
+        if ($stats->held) {
+            $tiles['stat_held'] = $stats->held;
+        }
         echo html_writer::start_div('d-flex flex-wrap gap-3 mb-3');
         foreach ($tiles as $string => $value) {
             echo html_writer::div(
@@ -282,6 +285,9 @@ if ($campaign) {
             foreach ($errors as $error => $count) {
                 echo $OUTPUT->notification(s($error) . " ($count)", 'error', false);
             }
+        }
+        foreach (campaigns::extensions() as $extension) {
+            echo $extension->results($campaign);
         }
     }
 

@@ -42,6 +42,48 @@ final class campaigns {
     public const AUTOMATION = 'automation';
     /** @var int Emails per batch task. */
     public const BATCH = 200;
+    /** @var string A send an extension keeps back, to send later. */
+    public const HELD = 'held';
+
+    /** @var campaign\extension[]|null Extensions other plugins added, for this request. */
+    private static ?array $extensions = null;
+
+    /**
+     * Extensions other plugins added to campaigns.
+     *
+     * @return campaign\extension[] By name.
+     */
+    public static function extensions(): array {
+        if (self::$extensions === null || PHPUNIT_TEST) {
+            $hook = new hook\campaign_extensions();
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            self::$extensions = $hook->get_extensions();
+        }
+        return self::$extensions;
+    }
+
+    /**
+     * Options of the extensions from submitted form data: fields "{name}_{setting}" become [name][setting].
+     *
+     * @param stdClass $data
+     * @param string $current The options stored so far (JSON).
+     * @return string|null JSON, or null when there are none.
+     */
+    private static function options_from(stdClass $data, string $current): ?string {
+        $options = (array) json_decode($current, true);
+        foreach (self::extensions() as $name => $extension) {
+            if (isset($data->options[$name])) {
+                $options[$name] = (array) $data->options[$name];
+                continue;
+            }
+            foreach ((array) $data as $field => $value) {
+                if (str_starts_with($field, $name . '_')) {
+                    $options[$name][substr($field, strlen($name) + 1)] = $value;
+                }
+            }
+        }
+        return $options ? json_encode($options) : null;
+    }
 
     /**
      * A campaign by id.
@@ -103,9 +145,11 @@ final class campaigns {
                 throw new \moodle_exception('campaignlocked', 'local_leadademy');
             }
             $record->id = $data->id;
+            $record->options = self::options_from($data, (string) $current->options);
             $DB->update_record('local_leadademy_campaign', $record);
             return (int) $data->id;
         }
+        $record->options = self::options_from($data, '');
         $record->status = self::DRAFT;
         $record->timecreated = $record->timemodified;
         return $DB->insert_record('local_leadademy_campaign', $record);
@@ -125,6 +169,7 @@ final class campaigns {
             'body' => $campaign->body,
             'listids' => self::listids($campaign),
             'segmentid' => $campaign->segmentid,
+            'options' => (array) json_decode((string) $campaign->options, true),
         ]);
     }
 
@@ -299,9 +344,9 @@ final class campaigns {
         // Values in the SELECT list are written in, not bound: PostgreSQL types bound values there as text.
         $campaignid = (int) $id;
         $DB->execute(
-            "INSERT INTO {local_leadademy_campaign_send} (campaignid, contactid, status, error, timesent, timeopened, opens,
-                         timeclicked, clicks)
-             SELECT $campaignid, c.id, 'queued', '', 0, 0, 0, 0, 0
+            "INSERT INTO {local_leadademy_campaign_send} (campaignid, contactid, status, variant, error, timesent, timeopened,
+                         opens, timeclicked, clicks)
+             SELECT $campaignid, c.id, 'queued', '', '', 0, 0, 0, 0, 0
                FROM {local_leadademy_contact} c
               WHERE $sql
                 AND NOT EXISTS (SELECT 1 FROM {local_leadademy_campaign_send} s
@@ -310,6 +355,10 @@ final class campaigns {
         );
         $DB->update_record('local_leadademy_campaign', (object) ['id' => $id, 'status' => self::SENDING,
             'timestarted' => time()]);
+        $campaign = self::get($id);
+        foreach (self::extensions() as $extension) {
+            $extension->queued($campaign);
+        }
         self::queue_task($id);
     }
 
@@ -325,6 +374,7 @@ final class campaigns {
             return;
         }
         $DB->set_field('local_leadademy_campaign_send', 'status', 'skipped', ['campaignid' => $id, 'status' => 'queued']);
+        $DB->set_field('local_leadademy_campaign_send', 'status', 'skipped', ['campaignid' => $id, 'status' => self::HELD]);
         $DB->update_record('local_leadademy_campaign', (object) ['id' => $id, 'status' => self::CANCELLED,
             'timefinished' => time()]);
     }
@@ -391,7 +441,8 @@ final class campaigns {
         }
         [$audience, $params] = self::audience_sql($campaign);
         $sends = $DB->get_records_sql(
-            "SELECT s.id AS sendid, c.*, co.name AS companyname, CASE WHEN $audience THEN 1 ELSE 0 END AS allowed
+            "SELECT s.id AS sendid, s.variant AS sendvariant, c.*, co.name AS companyname,
+                    CASE WHEN $audience THEN 1 ELSE 0 END AS allowed
                FROM {local_leadademy_campaign_send} s
                JOIN {local_leadademy_contact} c ON c.id = s.contactid
           LEFT JOIN {local_leadademy_company} co ON co.id = c.companyid
@@ -409,7 +460,11 @@ final class campaigns {
             } else {
                 $contact = clone $row;
                 $contact->id = $row->id;
-                [$subject, $html, $text, $unsubscribe] = renderer::render($campaign, $contact, (int) $row->sendid);
+                $content = clone $campaign;
+                foreach (self::extensions() as $extension) {
+                    $content = $extension->prepare($content, (string) $row->sendvariant);
+                }
+                [$subject, $html, $text, $unsubscribe] = renderer::render($content, $contact, (int) $row->sendid);
                 $error = mailer::send($contact->email, contacts::name($contact), $subject, $html, $text, $unsubscribe);
                 $update->status = $error === '' ? 'sent' : 'failed';
                 $update->error = $error;
@@ -422,11 +477,12 @@ final class campaigns {
         mailer::close();
 
         $left = $DB->count_records('local_leadademy_campaign_send', ['campaignid' => $id, 'status' => 'queued']);
-        if (!$left) {
+        if ($left) {
+            self::queue_task($id);
+        } else if (!$DB->record_exists('local_leadademy_campaign_send', ['campaignid' => $id, 'status' => self::HELD])) {
+            // Held sends are queued again by the extension that holds them, which queues the next batch too.
             $DB->update_record('local_leadademy_campaign', (object) ['id' => $id, 'status' => self::SENT,
                 'timefinished' => time()]);
-        } else {
-            self::queue_task($id);
         }
         return $left;
     }
@@ -510,7 +566,7 @@ final class campaigns {
      */
     public static function stats(stdClass $campaign): stdClass {
         global $DB;
-        $stats = (object) ['queued' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0];
+        $stats = (object) ['queued' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0, self::HELD => 0];
         foreach (
             $DB->get_records_sql_menu("SELECT status, COUNT(1) FROM {local_leadademy_campaign_send}
                                              WHERE campaignid = ? GROUP BY status", [$campaign->id]) as $status => $count
