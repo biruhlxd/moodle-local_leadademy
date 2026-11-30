@@ -1,5 +1,14 @@
 # Changes
 
+## 1.0.0 (2026-11-30)
+
+First stable release.
+
+- Sign-up forms: when an address already belongs to a contact, and on double opt-in forms, consent and list changes
+  wait until the person confirms by email; the confirmation page asks for a click, so mail scanners cannot confirm.
+- PostgreSQL fixes in the campaign queue and date trigger queries.
+- JavaScript built with Moodle's grunt.
+
 ## 0.6.0 (2026-11-30)
 
 - Dashboard (now the Leadademy start page): contacts and new ones, form submissions, contacts who became learners,

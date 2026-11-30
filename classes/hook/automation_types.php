@@ -41,7 +41,7 @@ final class automation_types {
     /**
      * Add a trigger.
      *
-     * @param string $type Unique across plugins, such as "local_example:paid".
+     * @param string $type Unique across plugins, such as "local_example:invoiced".
      * @param string $name Shown in the trigger menu.
      */
     public function add_trigger(string $type, string $name): void {
