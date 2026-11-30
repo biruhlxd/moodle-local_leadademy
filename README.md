@@ -47,6 +47,20 @@ Other plugins can add automation triggers and steps through the `\local_leadadem
   `\local_leadademy\automation\engine::trigger($contactid, 'local_example:invoiced')`.
 - `add_action($action)` adds a step: extend `\local_leadademy\automation\action` (type, name, optional form fields,
   description and `execute($contact, $config)`).
+- A step can hold other steps: return branch names from `get_branches()` and pick one in `choose_branch()`. Contacts
+  go through that branch's steps, then on to the step after it. The builder shows each branch under its step.
+
+Other hooks:
+
+- `\local_leadademy\hook\contact_conditions`: `add_condition($type, $name, $group, $sql)` adds a condition to
+  segments, condition steps and goals. `$sql($value, $prefix)` returns `[sql, params]` about the contact table (`c`).
+- `\local_leadademy\hook\transports`: `add_transport($transport)` adds an email service to the "Send through"
+  setting: extend `\local_leadademy\campaign\transport` (type, name, `is_ready()`, `send($message)`).
+- `\local_leadademy\hook\limits`: `set_max_pipelines()`; `automation_types::set_max_active()` changes how many
+  automations can be active.
+
+Timeline entries of type `component:name` (for example from `\local_leadademy\activity::add()`) show the string
+`activity_<name>` of that component, and can trigger automations like any other entry.
 
 ## Licence
 

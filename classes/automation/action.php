@@ -65,4 +65,25 @@ abstract class action {
      * @param array $config
      */
     abstract public function execute(stdClass $contact, array $config): void;
+
+    /**
+     * The branches of the step, for a step that holds other steps. Contacts go through the steps of the branch
+     * choose_branch() names, then on to the step after this one.
+     *
+     * @return string[] Names shown in the builder by branch key (letters and digits, up to 20).
+     */
+    public function get_branches(): array {
+        return [];
+    }
+
+    /**
+     * Which branch a contact takes, after execute(). It must not change anything: the dry run calls it too.
+     *
+     * @param stdClass $contact
+     * @param array $config
+     * @return string A key from get_branches(), or '' to skip the branches.
+     */
+    public function choose_branch(stdClass $contact, array $config): string {
+        return '';
+    }
 }

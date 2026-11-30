@@ -31,6 +31,22 @@ final class segments {
     /** @var string[] Condition types that need a value typed in. */
     public const NEEDS_VALUE = ['inactive', 'added', 'field'];
 
+    /** @var hook\contact_conditions|null Hook result for this request. */
+    private static ?hook\contact_conditions $extra = null;
+
+    /**
+     * Conditions other plugins added.
+     *
+     * @return array[] By type: name, group, sql.
+     */
+    public static function extra_conditions(): array {
+        if (self::$extra === null || PHPUNIT_TEST) {
+            self::$extra = new hook\contact_conditions();
+            \core\di::get(\core\hook\manager::class)->dispatch(self::$extra);
+        }
+        return self::$extra->get_conditions();
+    }
+
     /**
      * A segment by id.
      *
@@ -203,6 +219,10 @@ final class segments {
                     $DB->sql_like('fv.value', ":{$p}v", false) . ")",
                     [$p => (int) $id, $p . 'v' => $DB->sql_like_escape($value)]];
             default:
+                $extra = self::extra_conditions()[$condition['type']] ?? null;
+                if ($extra) {
+                    return ($extra['sql'])($value, $prefix);
+                }
                 // An unknown condition (such as from a removed plugin) matches nobody.
                 return ['1 = 0', []];
         }
@@ -251,6 +271,9 @@ final class segments {
             $moodle['cohort:' . $id] = $str('cond_cohort', format_string($name));
         }
         $menu[$str('cond_group_moodle')] = $moodle;
+        foreach (self::extra_conditions() as $type => $condition) {
+            $menu[$condition['group']][$type . ':'] = $condition['name'];
+        }
         return $menu;
     }
 }

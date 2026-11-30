@@ -93,5 +93,23 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026113004, 'local', 'leadademy');
     }
 
+    if ($oldversion < 2026113009) {
+        // Steps can sit in a branch of another step.
+        $table = new xmldb_table('local_leadademy_automation_step');
+        $field = new xmldb_field('parentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'automationid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field('branch', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'parentid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('parentid', XMLDB_INDEX_NOTUNIQUE, ['parentid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026113009, 'local', 'leadademy');
+    }
+
     return true;
 }

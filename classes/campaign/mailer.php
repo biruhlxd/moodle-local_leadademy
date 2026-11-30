@@ -34,6 +34,34 @@ final class mailer {
     /** @var \moodle_phpmailer|null The open SMTP connection of a batch. */
     private static ?\moodle_phpmailer $smtp = null;
 
+    /** @var transport[]|null Transports other plugins added, for this request. */
+    private static ?array $transports = null;
+
+    /**
+     * Transports other plugins added.
+     *
+     * @return transport[] By type.
+     */
+    public static function extra_transports(): array {
+        if (self::$transports === null || PHPUNIT_TEST) {
+            $hook = new \local_leadademy\hook\transports();
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            self::$transports = $hook->get_transports();
+        }
+        return self::$transports;
+    }
+
+    /**
+     * The transport another plugin added that the settings choose, if any.
+     *
+     * @return transport|null
+     */
+    private static function extra(): ?transport {
+        $type = (string) get_config('local_leadademy', 'transport');
+        return in_array($type, [self::TRANSPORT_MOODLE, self::TRANSPORT_SMTP, ''], true) ? null
+            : (self::extra_transports()[$type] ?? null);
+    }
+
     /**
      * Whether the sender is set up well enough to send campaigns.
      *
@@ -47,8 +75,15 @@ final class mailer {
         if (trim($config->postaladdress ?? '') === '') {
             return 'setuppostaladdress';
         }
-        if (($config->transport ?? self::TRANSPORT_MOODLE) === self::TRANSPORT_SMTP && empty($config->smtphost)) {
+        $transport = $config->transport ?? self::TRANSPORT_MOODLE;
+        if ($transport === self::TRANSPORT_SMTP && empty($config->smtphost)) {
             return 'setupsmtphost';
+        }
+        if (!in_array($transport, [self::TRANSPORT_MOODLE, self::TRANSPORT_SMTP], true)) {
+            $extra = self::extra();
+            if (!$extra || !$extra->is_ready()) {
+                return 'setuptransport';
+            }
         }
         return '';
     }
@@ -109,6 +144,18 @@ final class mailer {
             return 'Email is turned off on this site ($CFG->noemailever).';
         }
         $config = get_config('local_leadademy');
+        if ($extra = self::extra()) {
+            $replyto = !empty($config->replyto) && validate_email($config->replyto) ? $config->replyto : '';
+            try {
+                $error = $extra->send((object) ['fromemail' => $config->fromemail, 'fromname' => $config->fromname ?? '',
+                    'replyto' => $replyto, 'toemail' => $toemail, 'toname' => $toname, 'subject' => $subject,
+                    'html' => $html, 'text' => $text, 'headers' => ['List-Unsubscribe' => '<' . $unsubscribeurl . '>',
+                    'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click']]);
+            } catch (\Throwable $e) {
+                $error = $e->getMessage();
+            }
+            return \core_text::substr($error, 0, 255);
+        }
         $mail = self::get();
         try {
             $mail->CharSet = 'UTF-8';
@@ -138,6 +185,7 @@ final class mailer {
      * Close the SMTP connection of a batch.
      */
     public static function close(): void {
+        self::extra()?->close();
         if (self::$smtp) {
             self::$smtp->smtpClose();
             self::$smtp = null;

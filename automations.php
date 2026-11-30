@@ -80,7 +80,8 @@ if ($action === 'step') {
         throw new moodle_exception('error_unknownstep', 'local_leadademy', '', s($type));
     }
     $mform = new step_form($url, ['type' => $type, 'automationid' => $id, 'isnew' => !$step]);
-    $defaults = ['automationid' => $id, 'stepid' => $stepid, 'type' => $type, 'action' => 'step'];
+    $defaults = ['automationid' => $id, 'stepid' => $stepid, 'type' => $type, 'action' => 'step',
+        'parentid' => optional_param('parentid', 0, PARAM_INT), 'branch' => optional_param('branch', '', PARAM_ALPHANUM)];
     if ($step) {
         $config = automations::config($step);
         $defaults += $config;
@@ -114,7 +115,7 @@ if ($action === 'step') {
         if ($type === 'addtag' && trim($data->newtag ?? '') !== '') {
             $config['id'] = tags::id_for(trim($data->newtag));
         }
-        automations::save_step($id, $type, $config, $stepid);
+        automations::save_step($id, $type, $config, $stepid, (int) $data->parentid, (string) $data->branch);
         redirect($viewurl, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
     echo page::header('automations');
@@ -215,13 +216,24 @@ if ($action === 'view') {
     }
     echo html_writer::end_tag('dl');
 
-    // Steps.
+    // Steps, with the steps in each branch under the step they belong to.
     echo $OUTPUT->heading($str('steps'), 3);
     $steps = array_values(automations::steps($id));
     $counts = $DB->get_records_sql_menu(
         "SELECT stepid, COUNT(1) FROM {local_leadademy_automation_run} WHERE automationid = ? AND status = ? GROUP BY stepid",
         [$id, engine::RUN_ACTIVE]
     );
+    $addselect = function (int $parentid, string $branch) use ($url, $id, $str): single_select {
+        $select = new single_select(
+            new moodle_url($url, ['action' => 'step', 'id' => $id, 'parentid' => $parentid, 'branch' => $branch]),
+            'type',
+            automations::step_menu(),
+            '',
+            ['' => $str($parentid ? 'addstephere' : 'addstep')]
+        );
+        $select->set_label($str($parentid ? 'addstephere' : 'addstep'), ['class' => 'visually-hidden sr-only']);
+        return $select;
+    };
     if (!$steps) {
         echo html_writer::tag('p', $str('nosteps'), ['class' => 'text-muted']);
     } else {
@@ -229,49 +241,71 @@ if ($action === 'view') {
         $table->attributes['class'] = 'generaltable table-sm';
         $table->head = ['#', $str('step'), $str('contactshere'), ''];
         $table->colclasses = ['', '', '', 'text-nowrap'];
-        foreach ($steps as $i => $step) {
-            $icons = '';
-            if ($i > 0) {
-                $icons .= $OUTPUT->action_icon(new moodle_url($url, ['action' => 'up', 'id' => $id, 'stepid' => $step->id,
-                    'sesskey' => sesskey()]), new pix_icon('t/up', get_string('moveup')));
+        $number = 0;
+        $indent = fn(int $depth) => ['style' => 'padding-left: ' . (1.5 * $depth) . 'rem'];
+        $render = function (
+            int $parentid,
+            string $branch,
+            int $depth
+        ) use (
+            &$render,
+            &$number,
+            $table,
+            $id,
+            $url,
+            $str,
+            $counts,
+            $indent,
+            $addselect,
+            $OUTPUT
+        ): void {
+            $siblings = array_values(automations::siblings($id, $parentid, $branch));
+            foreach ($siblings as $i => $step) {
+                $icons = '';
+                if ($i > 0) {
+                    $icons .= $OUTPUT->action_icon(new moodle_url($url, ['action' => 'up', 'id' => $id, 'stepid' => $step->id,
+                        'sesskey' => sesskey()]), new pix_icon('t/up', get_string('moveup')));
+                }
+                if ($i < count($siblings) - 1) {
+                    $icons .= $OUTPUT->action_icon(new moodle_url($url, ['action' => 'down', 'id' => $id,
+                        'stepid' => $step->id, 'sesskey' => sesskey()]), new pix_icon('t/down', get_string('movedown')));
+                }
+                $icons .= $OUTPUT->action_icon(
+                    new moodle_url($url, ['action' => 'step', 'id' => $id, 'stepid' => $step->id]),
+                    new pix_icon('t/edit', get_string('edit'))
+                );
+                $icons .= $OUTPUT->action_icon(
+                    new moodle_url($url, ['action' => 'deletestep', 'id' => $id,
+                    'stepid' => $step->id, 'sesskey' => sesskey()]),
+                    new pix_icon('t/delete', get_string('delete')),
+                    new confirm_action($str('deletestepconfirm'))
+                );
+                $label = automations::step_label($step);
+                $config = automations::config($step);
+                if ($step->type === 'email' && !empty($config['campaignid'])) {
+                    $stats = campaigns::stats(campaigns::get((int) $config['campaignid']));
+                    $label .= html_writer::div($str('stepemailstats', $stats), 'small text-muted');
+                }
+                $row = new html_table_row([++$number, html_writer::div($label, '', $indent($depth)),
+                    (int) ($counts[$step->id] ?? 0), $icons]);
+                $row->attributes['data-stepid'] = $step->id;
+                $row->attributes['data-group'] = $parentid . ':' . $branch;
+                $table->data[] = $row;
+                foreach (automations::branches($step) as $key => $name) {
+                    $head = html_writer::span($str('branchsteps', $name), 'fw-bold font-weight-bold me-2 mr-2') .
+                        $OUTPUT->render($addselect((int) $step->id, (string) $key));
+                    $head = html_writer::div($head, 'd-flex flex-wrap align-items-center', $indent($depth + 1));
+                    $table->data[] = new html_table_row(['', $head, '', '']);
+                    $render((int) $step->id, (string) $key, $depth + 1);
+                }
             }
-            if ($i < count($steps) - 1) {
-                $icons .= $OUTPUT->action_icon(new moodle_url($url, ['action' => 'down', 'id' => $id, 'stepid' => $step->id,
-                    'sesskey' => sesskey()]), new pix_icon('t/down', get_string('movedown')));
-            }
-            $icons .= $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'step', 'id' => $id, 'stepid' => $step->id]),
-                new pix_icon('t/edit', get_string('edit'))
-            );
-            $icons .= $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'deletestep', 'id' => $id,
-                'stepid' => $step->id, 'sesskey' => sesskey()]),
-                new pix_icon('t/delete', get_string('delete')),
-                new confirm_action($str('deletestepconfirm'))
-            );
-            $label = automations::step_label($step);
-            $config = automations::config($step);
-            if ($step->type === 'email' && !empty($config['campaignid'])) {
-                $stats = campaigns::stats(campaigns::get((int) $config['campaignid']));
-                $label .= html_writer::div($str('stepemailstats', $stats), 'small text-muted');
-            }
-            $row = new html_table_row([$i + 1, $label, (int) ($counts[$step->id] ?? 0), $icons]);
-            $row->attributes['data-stepid'] = $step->id;
-            $table->data[] = $row;
-        }
+        };
+        $render(0, '', 0);
         $table->attributes['data-region'] = 'leadademy-steps';
         echo html_writer::table($table);
         $PAGE->requires->js_call_amd('local_leadademy/steps', 'init');
     }
-    $select = new single_select(
-        new moodle_url($url, ['action' => 'step', 'id' => $id]),
-        'type',
-        automations::step_menu(),
-        '',
-        ['' => $str('addstep')]
-    );
-    $select->set_label($str('addstep'), ['class' => 'visually-hidden sr-only']);
-    echo html_writer::div($OUTPUT->render($select), 'mb-4');
+    echo html_writer::div($OUTPUT->render($addselect(0, '')), 'mb-4');
 
     // Dry run.
     echo $OUTPUT->heading($str('dryrun'), 3);

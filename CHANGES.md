@@ -1,5 +1,11 @@
 # Changes
 
+## 1.2.0 (2026-11-30)
+
+- For developers: automation steps from other plugins can hold branches of steps; new hooks to add contact
+  conditions and email services; other plugins' timeline entries show their own text.
+- Steps in branches can be dragged within their branch, and the dry run follows the branch a contact would take.
+
 ## 1.1.0 (2026-11-30)
 
 - Wait step: wait until a date and time, so a whole intake goes on together on its start date; contacts who arrive
