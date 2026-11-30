@@ -41,6 +41,7 @@ class field_form extends \moodleform {
         $mform->addElement('select', 'objecttype', get_string('fieldfor', 'local_leadademy'), [
             fields::CONTACT => get_string('contacts', 'local_leadademy'),
             fields::COMPANY => get_string('companies', 'local_leadademy'),
+            fields::DEAL => get_string('tab_deals', 'local_leadademy'),
         ]);
         $mform->addElement('text', 'name', get_string('name'), ['size' => 40]);
         $mform->setType('name', PARAM_TEXT);

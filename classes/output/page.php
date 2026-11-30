@@ -26,6 +26,7 @@ namespace local_leadademy\output;
 final class page {
     /** @var array Tabs: script => [string, capability]. */
     private const TABS = [
+        'dashboard' => ['tab_dashboard', 'view'],
         'index' => ['tab_contacts', 'view'],
         'companies' => ['tab_companies', 'view'],
         'segments' => ['tab_segments', 'view'],

@@ -33,8 +33,9 @@ final class activity {
         'created', 'imported', 'synced', 'updated', 'note', 'userlinked', 'userunlinked', 'tagadded', 'tagremoved',
         'listjoined', 'listleft', 'listpending', 'formsubmitted', 'consentgranted', 'consentwithdrawn', 'enrolled', 'unenrolled',
         'activitycompleted', 'coursecompleted', 'badgeawarded', 'campaignsent', 'campaignopened', 'campaignclicked',
-        'automationentered', 'automationdone', 'automationgoal', 'automationexited', 'call', 'meeting', 'dealcreated',
-        'dealstage', 'dealwon', 'deallost', 'taskdone', 'automationstopped', 'automationerror', 'automationskipped',
+        'automationentered', 'automationdone', 'automationgoal', 'automationexited', 'call', 'meeting', 'firstlogin', 'graded',
+        'certificateissued', 'dealcreated', 'dealstage', 'dealwon', 'deallost', 'taskdone', 'automationstopped', 'automationerror',
+        'automationskipped',
     ];
 
     /** @var string[] Entries staff write by hand: notes, calls and meetings. */

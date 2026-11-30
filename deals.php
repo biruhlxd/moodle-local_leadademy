@@ -137,7 +137,7 @@ foreach ($deals as $deal) {
 }
 $stageids = array_keys($stages);
 $shortdate = get_string('strftimedateshort', 'langconfig');
-echo html_writer::start_div('d-flex gap-3 pb-3 local-leadademy-board', ['style' => 'overflow-x:auto']);
+echo html_writer::start_div('d-flex gap-3 pb-3', ['style' => 'overflow-x:auto', 'data-region' => 'leadademy-board']);
 foreach ($stages as $stageid => $stage) {
     // Only the columns the status filter can fill; cards still move into the others.
     if ($status !== 'all' && ($stage->outcome ?: deals::OPEN) !== $status) {
@@ -169,14 +169,16 @@ foreach ($stages as $stageid => $stage) {
                 'small text-muted'
             )
             . html_writer::div($moves, 'text-end'),
-            'card card-body p-2 mb-2'
+            'card card-body p-2 mb-2',
+            ['data-dealid' => $deal->id]
         );
     }
     echo html_writer::div(
-        $head . html_writer::div($body, 'mt-2'),
+        $head . html_writer::div($body, 'mt-2', ['data-region' => 'cards', 'style' => 'min-height:3rem']),
         'bg-light border rounded p-2 flex-shrink-0',
-        ['style' => 'width:15rem']
+        ['style' => 'width:15rem', 'data-stageid' => $stageid]
     );
 }
 echo html_writer::end_div();
+$PAGE->requires->js_call_amd('local_leadademy/board', 'init');
 echo $OUTPUT->footer();

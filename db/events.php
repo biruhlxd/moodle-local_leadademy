@@ -36,4 +36,11 @@ $observers = [
         'callback' => '\local_leadademy\observer::course_module_completion_updated',
     ],
     ['eventname' => '\core\event\badge_awarded', 'callback' => '\local_leadademy\observer::badge_awarded'],
+    ['eventname' => '\core\event\user_loggedin', 'callback' => '\local_leadademy\observer::user_loggedin'],
+    ['eventname' => '\core\event\user_graded', 'callback' => '\local_leadademy\observer::user_graded'],
+    // From the Certificate admin tool (tool_certificate), when it is installed.
+    [
+        'eventname' => '\tool_certificate\event\certificate_issued',
+        'callback' => '\local_leadademy\observer::certificate_issued',
+    ],
 ];

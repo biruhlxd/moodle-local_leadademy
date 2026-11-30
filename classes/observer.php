@@ -118,6 +118,63 @@ class observer {
     }
 
     /**
+     * A user logged in; the first login is recorded.
+     *
+     * @param \core\event\user_loggedin $event
+     */
+    public static function user_loggedin(\core\event\user_loggedin $event): void {
+        global $DB;
+        // Moodle has already moved the previous login time to lastlogin: 0 means this is the first.
+        if ((int) $DB->get_field('user', 'lastlogin', ['id' => $event->objectid]) === 0) {
+            self::record((int) $event->objectid, 'firstlogin', [], (int) $event->timecreated);
+        }
+    }
+
+    /**
+     * A user received a grade; only course totals and graded activities with a final grade are recorded.
+     *
+     * @param \core\event\user_graded $event
+     */
+    public static function user_graded(\core\event\user_graded $event): void {
+        global $DB;
+        $grade = $event->get_record_snapshot('grade_grades', $event->objectid);
+        if ($grade->finalgrade === null) {
+            return;
+        }
+        $item = $DB->get_record('grade_items', ['id' => $grade->itemid], 'id, itemtype, itemname, grademax, courseid');
+        if (!$item || !in_array($item->itemtype, ['course', 'mod'], true)) {
+            return;
+        }
+        $percent = $item->grademax > 0 ? round(100 * $grade->finalgrade / $item->grademax) : 0;
+        self::record((int) $event->relateduserid, 'graded', [
+            'item' => $item->itemtype === 'course' ? get_string('coursetotal', 'grades') : format_string((string) $item->itemname),
+            'course' => self::course_name((int) $item->courseid),
+            'courseid' => (int) $item->courseid,
+            'grade' => $percent,
+        ], (int) $event->timecreated);
+    }
+
+    /**
+     * A certificate was issued by the Certificate admin tool.
+     *
+     * @param \core\event\base $event
+     */
+    public static function certificate_issued(\core\event\base $event): void {
+        global $DB;
+        $name = $DB->get_field_sql(
+            "SELECT t.name FROM {tool_certificate_issues} i JOIN {tool_certificate_templates} t ON t.id = i.templateid
+              WHERE i.id = ?",
+            [$event->objectid]
+        );
+        self::record(
+            (int) $event->relateduserid,
+            'certificateissued',
+            ['certificate' => format_string((string) $name)],
+            (int) $event->timecreated
+        );
+    }
+
+    /**
      * Add an entry to the timeline of a user's contact.
      *
      * @param int $userid

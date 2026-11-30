@@ -23,6 +23,7 @@ require_once($CFG->libdir . '/formslib.php');
 use local_leadademy\automations;
 use local_leadademy\companies;
 use local_leadademy\contacts;
+use local_leadademy\fields;
 use local_leadademy\output\page;
 use local_leadademy\pipelines;
 
@@ -81,6 +82,7 @@ class deal_form extends \moodleform {
             ['multiple' => true]
         );
         $mform->addElement('static', 'courseshelp', '', $str('dealcourses_help'));
+        fields::add_to_form($mform, fields::DEAL);
         $this->add_action_buttons();
     }
 

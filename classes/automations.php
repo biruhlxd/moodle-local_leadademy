@@ -46,9 +46,13 @@ final class automations {
         'created' => '', 'updated' => '', 'tagadded' => 'tag', 'tagremoved' => 'tag', 'listjoined' => 'list',
         'listleft' => 'list', 'formsubmitted' => 'form', 'consentwithdrawn' => '', 'campaignopened' => 'campaign',
         'campaignclicked' => 'campaign', 'userlinked' => '', 'enrolled' => 'course', 'unenrolled' => 'course',
-        'activitycompleted' => 'course', 'coursecompleted' => 'course', 'badgeawarded' => '', 'dealcreated' => 'pipeline',
+        'activitycompleted' => 'course', 'coursecompleted' => 'course', 'badgeawarded' => '', 'firstlogin' => '',
+        'graded' => 'course', 'certificateissued' => '', 'dealcreated' => 'pipeline',
         'dealstage' => 'stage', 'dealwon' => 'pipeline', 'deallost' => 'pipeline',
     ];
+
+    /** @var string[] Moodle triggers not about a course, for the trigger menu. */
+    private const MOODLE_TRIGGERS = ['userlinked', 'badgeawarded', 'firstlogin', 'certificateissued'];
 
     /** @var string[] Timeline entry types that count as another trigger. */
     public const TRIGGER_ALIASES = ['imported' => 'created', 'synced' => 'created'];
@@ -59,8 +63,8 @@ final class automations {
     /** @var string[] Built-in steps, in menu order. */
     public const STEPS = [
         'wait', 'condition', 'email', 'notifyowner', 'message', 'addtag', 'removetag', 'subscribe', 'unsubscribe',
-        'setfield', 'setstatus', 'setowner', 'createtask', 'createdeal', 'movedeal', 'createaccount', 'enrol', 'unenrol',
-        'cohort', 'group', 'startautomation',
+        'setfield', 'setstatus', 'setowner', 'setprofile', 'createtask', 'createdeal', 'movedeal', 'createaccount', 'enrol',
+        'unenrol', 'cohort', 'group', 'startautomation',
     ];
 
     /** @var hook\automation_types|null Hook result for this request. */
@@ -279,15 +283,28 @@ final class automations {
      * @param int $direction
      */
     public static function move_step(int $id, int $direction): void {
-        global $DB;
         $step = self::step($id);
         $ids = array_map(fn($s) => (int) $s->id, array_values(self::steps((int) $step->automationid)));
-        $i = array_search($id, $ids, true);
-        $j = $i + ($direction < 0 ? -1 : 1);
-        if (!isset($ids[$j])) {
-            return;
+        $position = array_search($id, $ids, true) + ($direction < 0 ? -1 : 1);
+        if (isset($ids[$position])) {
+            self::move_step_to($id, $position);
         }
-        [$ids[$i], $ids[$j]] = [$ids[$j], $ids[$i]];
+    }
+
+    /**
+     * Put a step at a position in its automation's list.
+     *
+     * @param int $id
+     * @param int $position From 0; past the end means last.
+     */
+    public static function move_step_to(int $id, int $position): void {
+        global $DB;
+        $step = self::step($id);
+        $ids = array_values(array_diff(
+            array_map(fn($s) => (int) $s->id, array_values(self::steps((int) $step->automationid))),
+            [$id]
+        ));
+        array_splice($ids, max(0, min($position, count($ids))), 0, [$id]);
         foreach ($ids as $order => $stepid) {
             $DB->set_field('local_leadademy_automation_step', 'sortorder', $order + 1, ['id' => $stepid]);
         }
@@ -374,7 +391,7 @@ final class automations {
                 $group = 'email';
             } else if (strpos($type, 'deal') === 0) {
                 $group = 'deal';
-            } else if (self::EVENT_TRIGGERS[$type] === 'course' || in_array($type, ['userlinked', 'badgeawarded'], true)) {
+            } else if (self::EVENT_TRIGGERS[$type] === 'course' || in_array($type, self::MOODLE_TRIGGERS, true)) {
                 $group = 'moodle';
             } else {
                 $group = 'contact';
@@ -497,6 +514,9 @@ final class automations {
                 return $str('stepdesc_' . $step->type, pipelines::stage_flat_menu()[$id] ?? '-');
             case 'createaccount':
                 return '';
+            case 'setprofile':
+                return $str('stepdesc_setfield', (object) ['field' => s(self::profile_fields()[$config['field'] ?? ''] ?? '-'),
+                    'value' => s($config['value'] ?? '')]);
         }
         $action = self::extra_action($step->type);
         return $action ? $action->describe($config) : s($step->type);
@@ -555,6 +575,30 @@ final class automations {
             $menu[get_string('tab_segments', 'local_leadademy')] = $group;
         }
         return $menu;
+    }
+
+    /**
+     * Moodle profile fields a step can set: some standard ones and the custom text-like ones.
+     *
+     * @return string[] Field (a user table column, or profile_field_<shortname>) => name.
+     */
+    public static function profile_fields(): array {
+        global $DB;
+        $fields = [];
+        foreach (['city', 'country', 'institution', 'department', 'phone1', 'phone2', 'address'] as $name) {
+            $fields[$name] = get_string($name);
+        }
+        $custom = $DB->get_records_select(
+            'user_info_field',
+            "datatype IN ('text', 'menu', 'checkbox', 'textarea')",
+            null,
+            'sortorder',
+            'id, shortname, name'
+        );
+        foreach ($custom as $field) {
+            $fields['profile_field_' . $field->shortname] = format_string($field->name);
+        }
+        return $fields;
     }
 
     /**

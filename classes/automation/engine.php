@@ -60,6 +60,8 @@ final class engine {
     private const CHECK_EVERY = 900;
     /** @var int Days a date trigger still lets contacts in after the day has passed (for cron gaps). */
     private const DATE_WINDOW = 2;
+    /** @var string[] Steps that act on the contact's Moodle account. */
+    private const NEEDS_ACCOUNT = ['message', 'enrol', 'unenrol', 'cohort', 'group', 'setprofile'];
     /** @var int What run_step() returns when the contact leaves at a condition. */
     private const EXIT = -1;
 
@@ -541,6 +543,10 @@ final class engine {
             case 'createaccount':
                 self::create_account($contact);
                 return;
+            case 'setprofile':
+                $field = (string) ($config['field'] ?? '');
+                self::set_profile_field(self::userid($contact), $field, (string) ($config['value'] ?? ''));
+                return;
             case 'enrol':
                 $instance = $DB->get_record(
                     'enrol',
@@ -628,6 +634,32 @@ final class engine {
         }
         if (!message_send($message)) {
             throw new \moodle_exception('error_message', 'local_leadademy');
+        }
+    }
+
+    /**
+     * Set a standard or custom profile field of a user.
+     *
+     * @param int $userid
+     * @param string $field A user table column from automations::profile_fields(), or profile_field_<shortname>.
+     * @param string $value
+     */
+    private static function set_profile_field(int $userid, string $field, string $value): void {
+        global $CFG;
+        if (!isset(automations::profile_fields()[$field])) {
+            throw new \moodle_exception('error_missing', 'local_leadademy');
+        }
+        $user = (object) ['id' => $userid, $field => $value];
+        if (strpos($field, 'profile_field_') === 0) {
+            require_once($CFG->dirroot . '/user/profile/lib.php');
+            profile_save_data($user);
+            \core\event\user_updated::create_from_userid($userid)->trigger();
+        } else if (method_exists(\core\user::class, 'update_user')) {
+            // Moodle 5.3 and later.
+            \core\user::update_user($user, false);
+        } else {
+            require_once($CFG->dirroot . '/user/lib.php');
+            user_update_user($user, false);
         }
     }
 
@@ -734,7 +766,7 @@ final class engine {
                 $outcome = $str('dry_met');
             } else if ($step->type === 'email' && !campaigns::may_email((int) $contact->id)) {
                 $outcome = $str('dry_noemail');
-            } else if (in_array($step->type, ['message', 'enrol', 'unenrol', 'cohort', 'group'], true) && !$contact->userid) {
+            } else if (in_array($step->type, self::NEEDS_ACCOUNT, true) && !$contact->userid) {
                 $outcome = $str('error_noaccount');
             } else if ($step->type === 'notifyowner' && !$contact->ownerid) {
                 $outcome = $str('error_noowner');

@@ -49,6 +49,7 @@ class step_form extends \moodleform {
         'setfield' => ['id', 'value'],
         'setstatus' => ['value'],
         'setowner' => ['id'],
+        'setprofile' => ['field', 'value'],
         'createtask' => ['title', 'tasktype', 'days', 'id'],
         'createdeal' => ['id', 'name', 'value'],
         'movedeal' => ['id'],
@@ -68,7 +69,8 @@ class step_form extends \moodleform {
         $mform = $this->_form;
         $type = $this->_customdata['type'];
         $str = fn($id) => get_string($id, 'local_leadademy');
-        $hidden = ['id' => PARAM_INT, 'stepid' => PARAM_INT, 'type' => PARAM_ALPHANUMEXT, 'action' => PARAM_ALPHA];
+        // The automation id is not called id: steps keep what they act on in an element named id.
+        $hidden = ['automationid' => PARAM_INT, 'stepid' => PARAM_INT, 'type' => PARAM_ALPHANUMEXT, 'action' => PARAM_ALPHA];
         foreach ($hidden as $name => $param) {
             $mform->addElement('hidden', $name);
             $mform->setType($name, $param);
@@ -152,6 +154,12 @@ class step_form extends \moodleform {
                 break;
             case 'setowner':
                 $mform->addElement('select', 'id', $str('owner'), page::owner_menu());
+                break;
+            case 'setprofile':
+                $mform->addElement('select', 'field', $str('profilefield'), automations::profile_fields());
+                $mform->addElement('text', 'value', $str('fieldvalue'), ['size' => 30]);
+                $mform->setType('value', PARAM_TEXT);
+                $mform->addElement('static', 'profilehelp', '', $str('step_setprofile_help'));
                 break;
             case 'createtask':
                 $mform->addElement('text', 'title', $str('tasktitle'), ['size' => 40]);
@@ -294,7 +302,7 @@ class step_form extends \moodleform {
         $all = (array) $data;
         if ($keys === null) {
             // A step from another plugin keeps what its form sent.
-            unset($all['id'], $all['stepid'], $all['type'], $all['action'], $all['submitbutton']);
+            unset($all['automationid'], $all['stepid'], $all['type'], $all['action'], $all['submitbutton']);
             return $all;
         }
         $config = [];

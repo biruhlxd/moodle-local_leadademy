@@ -1,5 +1,19 @@
 # Changes
 
+## 0.6.0 (2026-11-30)
+
+- Dashboard (now the Leadademy start page): contacts and new ones, form submissions, contacts who became learners,
+  emails sent with open and click rates, open and won deals, overdue tasks; recent campaigns, deals closing soon and
+  tasks due today.
+- Drag and drop: deal cards between stages on the board, and automation steps into a new order (the arrow links stay
+  for keyboard use). Two web services back them.
+- Custom fields for deals.
+- Automation triggers: first login to Moodle, a grade received in a course (graded activities and course totals, also
+  on the timeline), a certificate issued by the Certificate tool (tool_certificate).
+- Automation step: set a Moodle profile field (city, country, institution, department, phones, address and custom text,
+  menu and checkbox fields).
+- Behat scenarios for contacts, the dashboard, automations, deals and tasks.
+
 ## 0.5.0 (2026-11-30)
 
 - Deals: name, contact, company, owner, value and currency, expected close date and the courses the deal is about. Shown

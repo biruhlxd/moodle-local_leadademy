@@ -248,6 +248,7 @@ final class deals {
         global $DB;
         $DB->set_field('local_leadademy_task', 'dealid', 0, ['dealid' => $id]);
         $DB->delete_records('local_leadademy_deal_course', ['dealid' => $id]);
+        fields::delete_values(fields::DEAL, $id);
         $DB->delete_records('local_leadademy_deal', ['id' => $id]);
     }
 

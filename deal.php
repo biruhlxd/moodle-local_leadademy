@@ -29,6 +29,7 @@ require_login(null, false);
 use local_leadademy\automations;
 use local_leadademy\contacts;
 use local_leadademy\deals;
+use local_leadademy\fields;
 use local_leadademy\form\deal_form;
 use local_leadademy\output\page;
 use local_leadademy\pipelines;
@@ -56,7 +57,7 @@ if ($action === 'edit') {
     $mform = new deal_form(null, ['pipelineid' => $pipelineid, 'hascontact' => (bool) $contactid]);
     $contactpage = new moodle_url('/local/leadademy/contact.php', ['id' => $contactid]);
     if ($deal) {
-        $mform->set_data((array) $deal + ['courseids' => deals::courseids($id)]);
+        $mform->set_data((array) $deal + ['courseids' => deals::courseids($id)] + fields::form_defaults(fields::DEAL, $id));
     } else {
         $mform->set_data(['contactid' => $contactid, 'returnto' => (int) (bool) $contactid,
             'ownerid' => $contactid ? (int) contacts::get($contactid)->ownerid : $USER->id,
@@ -73,6 +74,7 @@ if ($action === 'edit') {
         }
         $data->courseids = $data->courseids ?? [];
         $id = deals::save($data);
+        fields::save_values(fields::DEAL, $id, fields::from_form(fields::DEAL, $data));
         $back = !$deal && !empty($data->returnto) ? $contactpage : new moodle_url('/local/leadademy/deal.php', ['id' => $id]);
         redirect($back, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
@@ -155,6 +157,10 @@ $details = [
     $str('dealcourses') => $courses ? implode(', ', $courses) : '-',
     $str('added') => page::date((int) $deal->timecreated),
 ];
+$values = fields::values(fields::DEAL, $id);
+foreach (fields::definitions(fields::DEAL) as $field) {
+    $details[format_string($field->name)] = fields::display($field, $values[$field->shortname] ?? null);
+}
 echo html_writer::start_tag('dl', ['class' => 'row']);
 foreach ($details as $label => $value) {
     echo html_writer::tag('dt', $label, ['class' => 'col-sm-3']) . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);

@@ -38,7 +38,7 @@ class hook_callbacks {
         }
         $hook->get_primaryview()->add(
             get_string('pluginname', 'local_leadademy'),
-            new \moodle_url('/local/leadademy/index.php'),
+            new \moodle_url('/local/leadademy/dashboard.php'),
             \navigation_node::TYPE_CUSTOM,
             null,
             'local_leadademy'

@@ -87,7 +87,7 @@ echo $OUTPUT->single_button(
     ['type' => 'primary', 'class' => 'mb-3']
 );
 
-foreach ([fields::CONTACT => 'contacts', fields::COMPANY => 'companies'] as $objecttype => $string) {
+foreach ([fields::CONTACT => 'contacts', fields::COMPANY => 'companies', fields::DEAL => 'tab_deals'] as $objecttype => $string) {
     echo $OUTPUT->heading(get_string($string, 'local_leadademy'), 3);
     $definitions = fields::definitions($objecttype);
     if (!$definitions) {

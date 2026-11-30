@@ -30,13 +30,15 @@ final class fields {
     public const CONTACT = 'contact';
     /** @var string Fields of companies. */
     public const COMPANY = 'company';
+    /** @var string Fields of deals. */
+    public const DEAL = 'deal';
     /** @var string[] Field types. */
     public const DATATYPES = ['text', 'number', 'date', 'select', 'checkbox'];
 
     /**
      * The fields of contacts or companies, in order.
      *
-     * @param string $objecttype CONTACT or COMPANY.
+     * @param string $objecttype CONTACT, COMPANY or DEAL.
      * @return stdClass[] Keyed by id.
      */
     public static function definitions(string $objecttype): array {
@@ -53,7 +55,7 @@ final class fields {
     public static function save(stdClass $data): int {
         global $DB;
         $record = (object) [
-            'objecttype' => $data->objecttype === self::COMPANY ? self::COMPANY : self::CONTACT,
+            'objecttype' => in_array($data->objecttype, [self::COMPANY, self::DEAL], true) ? $data->objecttype : self::CONTACT,
             'shortname' => $data->shortname,
             'name' => trim($data->name),
             'datatype' => in_array($data->datatype, self::DATATYPES, true) ? $data->datatype : 'text',

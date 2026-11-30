@@ -37,7 +37,8 @@ use local_leadademy\tags;
 use local_leadademy\templates;
 
 $action = optional_param('action', '', PARAM_ALPHA);
-$id = optional_param('id', 0, PARAM_INT);
+// Step forms send the automation as automationid.
+$id = optional_param('id', 0, PARAM_INT) ?: optional_param('automationid', 0, PARAM_INT);
 
 page::setup('automations', 'manageautomations', array_filter(['action' => $action, 'id' => $id]));
 $url = new moodle_url('/local/leadademy/automations.php');
@@ -79,7 +80,7 @@ if ($action === 'step') {
         throw new moodle_exception('error_unknownstep', 'local_leadademy', '', s($type));
     }
     $mform = new step_form($url, ['type' => $type, 'automationid' => $id, 'isnew' => !$step]);
-    $defaults = ['id' => $id, 'stepid' => $stepid, 'type' => $type, 'action' => 'step'];
+    $defaults = ['automationid' => $id, 'stepid' => $stepid, 'type' => $type, 'action' => 'step'];
     if ($step) {
         $config = automations::config($step);
         $defaults += $config;
@@ -254,9 +255,13 @@ if ($action === 'view') {
                 $stats = campaigns::stats(campaigns::get((int) $config['campaignid']));
                 $label .= html_writer::div($str('stepemailstats', $stats), 'small text-muted');
             }
-            $table->data[] = [$i + 1, $label, (int) ($counts[$step->id] ?? 0), $icons];
+            $row = new html_table_row([$i + 1, $label, (int) ($counts[$step->id] ?? 0), $icons]);
+            $row->attributes['data-stepid'] = $step->id;
+            $table->data[] = $row;
         }
+        $table->attributes['data-region'] = 'leadademy-steps';
         echo html_writer::table($table);
+        $PAGE->requires->js_call_amd('local_leadademy/steps', 'init');
     }
     $select = new single_select(
         new moodle_url($url, ['action' => 'step', 'id' => $id]),
