@@ -227,6 +227,7 @@ if ($action === 'view') {
         $table = new html_table();
         $table->attributes['class'] = 'generaltable table-sm';
         $table->head = ['#', $str('step'), $str('contactshere'), ''];
+        $table->colclasses = ['', '', '', 'text-nowrap'];
         foreach ($steps as $i => $step) {
             $icons = '';
             if ($i > 0) {
@@ -247,8 +248,7 @@ if ($action === 'view') {
                 new pix_icon('t/delete', get_string('delete')),
                 new confirm_action($str('deletestepconfirm'))
             );
-            $label = html_writer::tag('strong', s(automations::step_menu()[$step->type] ?? $step->type)) . ': '
-                . automations::describe_step($step);
+            $label = automations::step_label($step);
             $config = automations::config($step);
             if ($step->type === 'email' && !empty($config['campaignid'])) {
                 $stats = campaigns::stats(campaigns::get((int) $config['campaignid']));

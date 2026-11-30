@@ -484,10 +484,24 @@ final class automations {
             case 'startautomation':
                 return $str('stepdesc_startautomation', self::object_name('automation', $id));
             case 'createaccount':
-                return $str('step_createaccount');
+                return '';
         }
         $action = self::extra_action($step->type);
         return $action ? $action->describe($config) : s($step->type);
+    }
+
+    /**
+     * The step's name and what it does, such as "Add a tag: tag "vip"".
+     *
+     * @param stdClass $step
+     * @param bool $html Name in bold.
+     * @return string
+     */
+    public static function step_label(stdClass $step, bool $html = true): string {
+        $name = s(self::step_menu()[$step->type] ?? $step->type);
+        $description = self::describe_step($step);
+        $label = $html ? \html_writer::tag('strong', $name) : $name;
+        return $description === '' || $description === $name ? $label : $label . ': ' . $description;
     }
 
     /**

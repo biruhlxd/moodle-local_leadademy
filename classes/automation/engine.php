@@ -700,7 +700,7 @@ final class engine {
                 $outcome = !empty($config['until']) && self::matches($config, $contact) ? $str('dry_metnow') : $str('dry_wait');
             } else if ($step->type === 'condition') {
                 if (!self::matches($config, $contact)) {
-                    $lines[] = [automations::describe_step($step), $str('dry_exit')];
+                    $lines[] = [automations::step_label($step), $str('dry_exit')];
                     break;
                 }
                 $outcome = $str('dry_met');
@@ -711,7 +711,7 @@ final class engine {
             } else if ($step->type === 'notifyowner' && !$contact->ownerid) {
                 $outcome = $str('error_noowner');
             }
-            $lines[] = [automations::describe_step($step), $outcome];
+            $lines[] = [automations::step_label($step), $outcome];
         }
         if ($goal && self::matches($goal, $contact)) {
             $lines = [[$str('goal'), $str('dry_goalnow')]];
