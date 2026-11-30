@@ -33,6 +33,8 @@ final class page {
         'forms' => ['tab_forms', 'managecontacts'],
         'campaigns' => ['tab_campaigns', 'managecampaigns'],
         'automations' => ['tab_automations', 'manageautomations'],
+        'deals' => ['tab_deals', 'managedeals'],
+        'tasks' => ['tab_tasks', 'managedeals'],
         'fields' => ['tab_fields', 'managesettings'],
         'import' => ['tab_import', 'managecontacts'],
     ];
@@ -112,6 +114,77 @@ final class page {
         }
         \core_collator::asort($menu);
         return [0 => get_string('none')] + $menu;
+    }
+
+    /**
+     * A table of tasks with links to mark them done, edit and delete them.
+     *
+     * @param \stdClass[] $tasks From tasks::search().
+     * @param \moodle_url $returnurl Where the links come back to.
+     * @param bool $compact A plain list (title, due date and the done link), for narrow columns.
+     * @return string
+     */
+    public static function task_list(array $tasks, \moodle_url $returnurl, bool $compact = false): string {
+        global $OUTPUT;
+        if (!$tasks) {
+            return \html_writer::tag('p', get_string('notasks', 'local_leadademy'), ['class' => 'text-muted']);
+        }
+        $str = fn($id) => get_string($id, 'local_leadademy');
+        $tasksurl = new \moodle_url('/local/leadademy/tasks.php', ['returnurl' => $returnurl->out_as_local_url(false)]);
+        $types = \local_leadademy\tasks::type_options();
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable table-sm';
+        $table->head = ['', $str('tasktitle'), $str('contact'), $str('deal'), $str('duedate'), $str('assignee'), ''];
+        $table->colclasses = ['', '', '', '', 'text-nowrap', '', 'text-nowrap'];
+        $items = [];
+        foreach ($tasks as $task) {
+            $done = (bool) $task->timedone;
+            $title = \html_writer::span($types[$task->type] ?? '', 'badge bg-secondary badge-secondary me-1 mr-1')
+                . s($task->title);
+            if ($task->notes) {
+                $title .= \html_writer::div(s(shorten_text($task->notes, 120)), 'small text-muted');
+            }
+            $due = $task->duedate ? userdate($task->duedate, get_string('strftimedatetimeshort', 'langconfig')) : '-';
+            if (!$done && $task->duedate && $task->duedate < time()) {
+                $due = \html_writer::span($due . ' · ' . $str('overdue'), 'text-danger');
+            }
+            $toggle = $OUTPUT->action_icon(
+                new \moodle_url($tasksurl, ['action' => $done ? 'undo' : 'done', 'id' => $task->id, 'sesskey' => sesskey()]),
+                new \pix_icon($done ? 'i/checkedcircle' : 'i/uncheckedcircle', $str($done ? 'markopen' : 'markdone'))
+            );
+            if ($compact) {
+                $edit = \html_writer::link(new \moodle_url($tasksurl, ['action' => 'edit', 'id' => $task->id]), $title);
+                $items[] = $toggle . ' ' . ($done ? \html_writer::tag('del', $edit) : $edit)
+                    . \html_writer::div($due, 'small text-muted');
+                continue;
+            }
+            $table->data[] = [
+                $toggle,
+                $done ? \html_writer::tag('del', $title) : $title,
+                $task->contactid ? \html_writer::link(
+                    new \moodle_url('/local/leadademy/contact.php', ['id' => $task->contactid]),
+                    s(\local_leadademy\contacts::name($task))
+                ) : '-',
+                $task->dealid ? \html_writer::link(
+                    new \moodle_url('/local/leadademy/deal.php', ['id' => $task->dealid]),
+                    format_string((string) $task->dealname)
+                ) : '-',
+                $due,
+                self::user_name((int) $task->assigneeid),
+                $OUTPUT->action_icon(
+                    new \moodle_url($tasksurl, ['action' => 'edit', 'id' => $task->id]),
+                    new \pix_icon('t/edit', get_string('edit'))
+                ) . $OUTPUT->action_icon(
+                    new \moodle_url($tasksurl, ['action' => 'delete', 'id' => $task->id, 'sesskey' => sesskey()]),
+                    new \pix_icon('t/delete', get_string('delete')),
+                    new \confirm_action($str('deletetaskconfirm'))
+                ),
+            ];
+        }
+        if ($compact) {
+            return \html_writer::alist($items, ['class' => 'list-unstyled']);
+        }
+        return \html_writer::table($table);
     }
 
     /**

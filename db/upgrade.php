@@ -79,5 +79,19 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026113003, 'local', 'leadademy');
     }
 
+    if ($oldversion < 2026113004) {
+        // Pipelines, deals and tasks, with a first pipeline to start from.
+        $file = __DIR__ . '/install.xml';
+        $tables = ['local_leadademy_pipeline', 'local_leadademy_stage', 'local_leadademy_deal', 'local_leadademy_deal_course',
+            'local_leadademy_task'];
+        foreach ($tables as $name) {
+            if (!$dbman->table_exists($name)) {
+                $dbman->install_one_table_from_xmldb_file($file, $name);
+            }
+        }
+        \local_leadademy\pipelines::create_default();
+        upgrade_plugin_savepoint(true, 2026113004, 'local', 'leadademy');
+    }
+
     return true;
 }

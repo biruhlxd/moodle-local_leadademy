@@ -56,6 +56,12 @@ $capabilities = [
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => ['manager' => CAP_ALLOW],
     ],
+    'local/leadademy:managedeals' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
     'local/leadademy:managesettings' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',

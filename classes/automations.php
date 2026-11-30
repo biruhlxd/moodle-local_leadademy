@@ -46,7 +46,8 @@ final class automations {
         'created' => '', 'updated' => '', 'tagadded' => 'tag', 'tagremoved' => 'tag', 'listjoined' => 'list',
         'listleft' => 'list', 'formsubmitted' => 'form', 'consentwithdrawn' => '', 'campaignopened' => 'campaign',
         'campaignclicked' => 'campaign', 'userlinked' => '', 'enrolled' => 'course', 'unenrolled' => 'course',
-        'activitycompleted' => 'course', 'coursecompleted' => 'course', 'badgeawarded' => '',
+        'activitycompleted' => 'course', 'coursecompleted' => 'course', 'badgeawarded' => '', 'dealcreated' => 'pipeline',
+        'dealstage' => 'stage', 'dealwon' => 'pipeline', 'deallost' => 'pipeline',
     ];
 
     /** @var string[] Timeline entry types that count as another trigger. */
@@ -58,7 +59,8 @@ final class automations {
     /** @var string[] Built-in steps, in menu order. */
     public const STEPS = [
         'wait', 'condition', 'email', 'notifyowner', 'message', 'addtag', 'removetag', 'subscribe', 'unsubscribe',
-        'setfield', 'setstatus', 'setowner', 'createaccount', 'enrol', 'unenrol', 'cohort', 'group', 'startautomation',
+        'setfield', 'setstatus', 'setowner', 'createtask', 'createdeal', 'movedeal', 'createaccount', 'enrol', 'unenrol',
+        'cohort', 'group', 'startautomation',
     ];
 
     /** @var hook\automation_types|null Hook result for this request. */
@@ -366,10 +368,12 @@ final class automations {
      */
     public static function trigger_menu(): array {
         $str = fn($id) => get_string($id, 'local_leadademy');
-        $groups = ['contact' => [], 'email' => [], 'moodle' => [], 'other' => []];
+        $groups = ['contact' => [], 'email' => [], 'deal' => [], 'moodle' => [], 'other' => []];
         foreach (array_keys(self::EVENT_TRIGGERS) as $type) {
             if (in_array($type, ['campaignopened', 'campaignclicked', 'consentwithdrawn'], true)) {
                 $group = 'email';
+            } else if (strpos($type, 'deal') === 0) {
+                $group = 'deal';
             } else if (self::EVENT_TRIGGERS[$type] === 'course' || in_array($type, ['userlinked', 'badgeawarded'], true)) {
                 $group = 'moodle';
             } else {
@@ -407,7 +411,9 @@ final class automations {
         }
         $text = get_string('trigger_' . $type, 'local_leadademy');
         $kind = $type === 'date' ? 'field' : (self::EVENT_TRIGGERS[$type] ?? '');
-        if ($kind) {
+        if ($kind === 'stage' && $automation->triggerid) {
+            $text .= ': ' . (pipelines::stage_flat_menu()[$automation->triggerid] ?? '-');
+        } else if ($kind) {
             $text .= ': ' . self::object_name($kind, (int) $automation->triggerid);
         }
         $days = (int) $automation->triggervalue;
@@ -483,6 +489,12 @@ final class automations {
                 return $str('stepdesc_group', format_string((string) $DB->get_field('groups', 'name', ['id' => $id])));
             case 'startautomation':
                 return $str('stepdesc_startautomation', self::object_name('automation', $id));
+            case 'createtask':
+                return $str('stepdesc_createtask', (object) ['title' => s($config['title'] ?? ''),
+                    'days' => (int) ($config['days'] ?? 0)]);
+            case 'createdeal':
+            case 'movedeal':
+                return $str('stepdesc_' . $step->type, pipelines::stage_flat_menu()[$id] ?? '-');
             case 'createaccount':
                 return '';
         }
@@ -557,7 +569,8 @@ final class automations {
         $tables = ['course' => ['course', 'fullname'], 'tag' => ['local_leadademy_tag', 'name'],
             'list' => ['local_leadademy_list', 'name'], 'form' => ['local_leadademy_form', 'name'],
             'campaign' => ['local_leadademy_campaign', 'name'], 'field' => ['local_leadademy_field', 'name'],
-            'automation' => ['local_leadademy_automation', 'name']];
+            'automation' => ['local_leadademy_automation', 'name'], 'company' => ['local_leadademy_company', 'name'],
+            'pipeline' => ['local_leadademy_pipeline', 'name'], 'stage' => ['local_leadademy_stage', 'name']];
         if (!$id || !isset($tables[$kind])) {
             return get_string('any', 'local_leadademy');
         }
@@ -607,6 +620,13 @@ final class automations {
             case 'automation':
                 $items = $DB->get_records_menu('local_leadademy_automation', null, 'name', 'id, name');
                 break;
+            case 'pipeline':
+                $items = $DB->get_records_menu('local_leadademy_pipeline', null, 'sortorder, id', 'id, name');
+                break;
+            case 'stage':
+                // Already formatted.
+                $stages = pipelines::stage_flat_menu();
+                return $any ? [0 => get_string('any', 'local_leadademy')] + $stages : $stages;
             default:
                 $items = [];
         }

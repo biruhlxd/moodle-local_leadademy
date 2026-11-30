@@ -31,7 +31,7 @@ use local_leadademy\automations;
  */
 class automation_form extends \moodleform {
     /** @var string[] What a trigger can point at; each has a menu named trigger_<kind>. */
-    private const KINDS = ['course', 'tag', 'list', 'form', 'campaign', 'field'];
+    private const KINDS = ['course', 'tag', 'list', 'form', 'campaign', 'pipeline', 'stage', 'field'];
 
     /**
      * Form definition.

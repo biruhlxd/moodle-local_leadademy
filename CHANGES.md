@@ -1,5 +1,19 @@
 # Changes
 
+## 0.5.0 (2026-11-30)
+
+- Deals: name, contact, company, owner, value and currency, expected close date and the courses the deal is about. Shown
+  as a board (one column per stage, move left or right) or a table, filtered by status and owner; mark won or lost.
+- Pipeline with your own stages, probabilities and won/lost stages; a "Sales" pipeline is created on install. Optional
+  "enrol when won": the contact is enrolled in the deal's courses. One pipeline in this edition.
+- Tasks (to-do, call, email, meeting) for staff, about a contact or a deal, with due dates; My tasks page, overdue
+  marking, and a daily message to each person with their tasks due today.
+- Contact page: deals and open tasks; log a note, call or meeting on the timeline.
+- Automations: deal added, moved to a stage, won and lost as triggers; create a task, create a deal and move a deal as
+  steps.
+- New capability local/leadademy:managedeals. Default currency setting.
+- Automation and task messages now have names in the notification preferences.
+
 ## 0.4.0 (2026-11-30)
 
 - Automations: a trigger lets contacts in, then each contact goes through the steps on their own; state is kept in the

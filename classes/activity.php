@@ -33,8 +33,12 @@ final class activity {
         'created', 'imported', 'synced', 'updated', 'note', 'userlinked', 'userunlinked', 'tagadded', 'tagremoved',
         'listjoined', 'listleft', 'listpending', 'formsubmitted', 'consentgranted', 'consentwithdrawn', 'enrolled', 'unenrolled',
         'activitycompleted', 'coursecompleted', 'badgeawarded', 'campaignsent', 'campaignopened', 'campaignclicked',
-        'automationentered', 'automationdone', 'automationgoal', 'automationexited', 'automationstopped', 'automationerror', 'automationskipped',
+        'automationentered', 'automationdone', 'automationgoal', 'automationexited', 'call', 'meeting', 'dealcreated',
+        'dealstage', 'dealwon', 'deallost', 'taskdone', 'automationstopped', 'automationerror', 'automationskipped',
     ];
+
+    /** @var string[] Entries staff write by hand: notes, calls and meetings. */
+    public const NOTE_TYPES = ['note', 'call', 'meeting'];
 
     /**
      * Add an entry.
@@ -89,6 +93,9 @@ final class activity {
         $data = $entry->data ? (array) json_decode($entry->data, true) : [];
         if ($entry->type === 'note') {
             return $data['text'] ?? '';
+        }
+        if (in_array($entry->type, self::NOTE_TYPES, true)) {
+            return get_string('activity_' . $entry->type, 'local_leadademy') . ': ' . ($data['text'] ?? '');
         }
         $sm = get_string_manager();
         if (!in_array($entry->type, self::TYPES, true) || !$sm->string_exists('activity_' . $entry->type, 'local_leadademy')) {

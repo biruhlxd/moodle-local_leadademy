@@ -22,10 +22,13 @@ use local_leadademy\campaign\mailer;
 use local_leadademy\campaign\renderer;
 use local_leadademy\campaigns;
 use local_leadademy\contacts;
+use local_leadademy\deals;
 use local_leadademy\fields;
 use local_leadademy\lists;
+use local_leadademy\pipelines;
 use local_leadademy\segments;
 use local_leadademy\tags;
+use local_leadademy\tasks;
 use stdClass;
 
 /**
@@ -509,6 +512,31 @@ final class engine {
                 return;
             case 'setowner':
                 contacts::update((int) $contact->id, ['ownerid' => $id]);
+                return;
+            case 'createtask':
+                tasks::save((object) ['title' => (string) ($config['title'] ?? ''), 'type' => $config['tasktype'] ?? 'todo',
+                    'contactid' => $contact->id, 'assigneeid' => $id ?: (int) $contact->ownerid,
+                    'duedate' => time() + max(0, (int) ($config['days'] ?? 0)) * DAYSECS]);
+                return;
+            case 'createdeal':
+                $name = strtr((string) ($config['name'] ?? ''), ['{firstname}' => $contact->firstname,
+                    '{lastname}' => $contact->lastname, '{email}' => $contact->email]);
+                deals::save((object) ['name' => trim($name) !== '' ? trim($name) : contacts::name($contact), 'stageid' => $id,
+                    'contactid' => $contact->id, 'ownerid' => $contact->ownerid, 'value' => (float) ($config['value'] ?? 0)]);
+                return;
+            case 'movedeal':
+                // The contact's newest open deal in the stage's pipeline.
+                $stage = pipelines::stage($id);
+                $dealids = $DB->get_fieldset_select(
+                    'local_leadademy_deal',
+                    'id',
+                    'contactid = ? AND pipelineid = ? AND status = ? ORDER BY id DESC',
+                    [$contact->id, $stage->pipelineid, deals::OPEN]
+                );
+                if (!$dealids) {
+                    throw new \moodle_exception('error_nodeal', 'local_leadademy');
+                }
+                deals::move((int) reset($dealids), $id);
                 return;
             case 'createaccount':
                 self::create_account($contact);

@@ -29,10 +29,12 @@ require_login(null, false);
 use local_leadademy\activity;
 use local_leadademy\consent;
 use local_leadademy\contacts;
+use local_leadademy\deals;
 use local_leadademy\fields;
 use local_leadademy\lists;
 use local_leadademy\output\page;
 use local_leadademy\tags;
+use local_leadademy\tasks;
 use local_leadademy\tokens;
 
 $id = required_param('id', PARAM_INT);
@@ -53,8 +55,9 @@ if ($action !== '') {
     switch ($action) {
         case 'note':
             $text = trim(required_param('note', PARAM_TEXT));
+            $kind = optional_param('kind', 'note', PARAM_ALPHA);
             if ($text !== '') {
-                activity::add($id, 'note', ['text' => $text]);
+                activity::add($id, in_array($kind, activity::NOTE_TYPES, true) ? $kind : 'note', ['text' => $text]);
             }
             break;
         case 'unsubscribe':
@@ -204,6 +207,32 @@ if (!$memberships) {
     echo html_writer::alist($items);
 }
 
+// Deals and tasks.
+if (has_capability('local/leadademy:managedeals', $context)) {
+    echo $OUTPUT->heading(get_string('tab_deals', 'local_leadademy'), 3);
+    $items = [];
+    foreach (deals::for_contact($id) as $deal) {
+        $items[] = html_writer::link(new moodle_url('/local/leadademy/deal.php', ['id' => $deal->id]), format_string($deal->name))
+            . ' · ' . format_string($deal->stagename) . ' · ' . deals::format_value($deal);
+    }
+    echo $items ? html_writer::alist($items) : html_writer::tag(
+        'p',
+        get_string('nodeals', 'local_leadademy'),
+        ['class' => 'text-muted']
+    );
+    echo $OUTPUT->single_button(
+        new moodle_url('/local/leadademy/deal.php', ['action' => 'edit', 'contactid' => $id]),
+        get_string('adddeal', 'local_leadademy'),
+        'get',
+        ['class' => 'mb-3']
+    );
+
+    echo $OUTPUT->heading(get_string('tab_tasks', 'local_leadademy'), 3);
+    echo page::task_list(tasks::search(['contactid' => $id, 'show' => 'open']), $url, true);
+    echo $OUTPUT->single_button(new moodle_url('/local/leadademy/tasks.php', ['action' => 'edit', 'contactid' => $id,
+        'returnurl' => $url->out_as_local_url(false)]), get_string('addtask', 'local_leadademy'), 'get', ['class' => 'mb-3']);
+}
+
 // Automations.
 if (has_capability('local/leadademy:manageautomations', context_system::instance())) {
     echo $OUTPUT->heading(get_string('tab_automations', 'local_leadademy'), 3);
@@ -266,8 +295,24 @@ if ($canmanage) {
     );
     echo html_writer::tag('textarea', '', ['name' => 'note', 'id' => 'leadademy-note', 'rows' => 2, 'class' => 'form-control mb-2',
         'placeholder' => get_string('addnote', 'local_leadademy'), 'required' => 'required']);
+    echo html_writer::start_div('d-flex gap-2 align-items-center');
+    echo html_writer::label(
+        get_string('notekind', 'local_leadademy'),
+        'leadademy-notekind',
+        false,
+        ['class' => 'sr-only visually-hidden']
+    );
+    echo html_writer::select(
+        ['note' => get_string('note_note', 'local_leadademy'), 'call' => get_string('note_call', 'local_leadademy'),
+            'meeting' => get_string('note_meeting', 'local_leadademy')],
+        'kind',
+        'note',
+        false,
+        ['id' => 'leadademy-notekind', 'class' => 'form-select custom-select form-select-sm custom-select-sm w-auto']
+    );
     echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('addnote', 'local_leadademy'),
         'class' => 'btn btn-secondary btn-sm']);
+    echo html_writer::end_div();
     echo html_writer::end_tag('form');
 }
 $entries = activity::for_contact($id);
@@ -277,7 +322,7 @@ if (!$entries) {
     echo html_writer::start_tag('ul', ['class' => 'list-unstyled']);
     foreach ($entries as $entry) {
         $by = $entry->userid && $entry->userid != $contact->userid ? ' · ' . page::user_name((int) $entry->userid) : '';
-        $text = $entry->type === 'note'
+        $text = in_array($entry->type, activity::NOTE_TYPES, true)
             ? html_writer::tag('div', nl2br(s(activity::describe($entry))), ['class' => 'border-start border-3 ps-2'])
             : s(activity::describe($entry));
         echo html_writer::tag(

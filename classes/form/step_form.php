@@ -24,6 +24,8 @@ use local_leadademy\automations;
 use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\output\page;
+use local_leadademy\pipelines;
+use local_leadademy\tasks;
 use local_leadademy\templates;
 
 /**
@@ -47,6 +49,9 @@ class step_form extends \moodleform {
         'setfield' => ['id', 'value'],
         'setstatus' => ['value'],
         'setowner' => ['id'],
+        'createtask' => ['title', 'tasktype', 'days', 'id'],
+        'createdeal' => ['id', 'name', 'value'],
+        'movedeal' => ['id'],
         'createaccount' => [],
         'enrol' => ['id', 'roleid'],
         'unenrol' => ['id'],
@@ -147,6 +152,31 @@ class step_form extends \moodleform {
                 break;
             case 'setowner':
                 $mform->addElement('select', 'id', $str('owner'), page::owner_menu());
+                break;
+            case 'createtask':
+                $mform->addElement('text', 'title', $str('tasktitle'), ['size' => 40]);
+                $mform->setType('title', PARAM_TEXT);
+                $mform->addRule('title', null, 'required', null, 'client');
+                $mform->addElement('select', 'tasktype', $str('tasktype'), tasks::type_options());
+                $mform->addElement('text', 'days', $str('taskdueindays'), ['size' => 4]);
+                $mform->setType('days', PARAM_INT);
+                $mform->setDefault('days', 1);
+                $mform->addElement('select', 'id', $str('assignee'), [0 => $str('contactowner')]
+                    + array_slice(page::owner_menu(), 1, null, true));
+                break;
+            case 'createdeal':
+            case 'movedeal':
+                $mform->addElement('select', 'id', $str('stage'), pipelines::stage_flat_menu());
+                $mform->addRule('id', null, 'required', null, 'client');
+                if ($type === 'createdeal') {
+                    $mform->addElement('text', 'name', get_string('name'), ['size' => 40]);
+                    $mform->setType('name', PARAM_TEXT);
+                    $mform->setDefault('name', '{firstname} {lastname}');
+                    $mform->addElement('text', 'value', $str('dealvalue'), ['size' => 10]);
+                    $mform->setType('value', PARAM_FLOAT);
+                    $mform->setDefault('value', 0);
+                }
+                $mform->addElement('static', 'dealhelp', '', $str('step_' . $type . '_help'));
                 break;
             case 'createaccount':
                 $mform->addElement('static', 'createhelp', '', $str('step_createaccount_help'));

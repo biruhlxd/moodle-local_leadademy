@@ -140,6 +140,13 @@ if ($hassiteconfig) {
         PARAM_INT
     ));
     $settings->add(new admin_setting_configtext(
+        'local_leadademy/currency',
+        new lang_string('currency', 'local_leadademy'),
+        new lang_string('currency_desc', 'local_leadademy'),
+        'USD',
+        PARAM_ALPHA
+    ));
+    $settings->add(new admin_setting_configtext(
         'local_leadademy/emailcap',
         new lang_string('emailcap', 'local_leadademy'),
         new lang_string('emailcap_desc', 'local_leadademy'),

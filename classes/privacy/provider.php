@@ -26,6 +26,7 @@ use core_privacy\local\request\writer;
 use local_leadademy\activity;
 use local_leadademy\consent;
 use local_leadademy\contacts;
+use local_leadademy\deals;
 use local_leadademy\fields;
 use local_leadademy\lists;
 use local_leadademy\tags;
@@ -116,12 +117,28 @@ class provider implements
         $collection->add_database_table('local_leadademy_automation', [
             'usermodified' => 'privacy:metadata:automation:usermodified',
         ], 'privacy:metadata:automation');
+        $collection->add_database_table('local_leadademy_deal', [
+            'name' => 'privacy:metadata:deal:name',
+            'contactid' => 'privacy:metadata:deal:contactid',
+            'value' => 'privacy:metadata:deal:value',
+            'status' => 'privacy:metadata:deal:status',
+            'ownerid' => 'privacy:metadata:deal:ownerid',
+            'usermodified' => 'privacy:metadata:deal:usermodified',
+        ], 'privacy:metadata:deal');
+        $collection->add_database_table('local_leadademy_task', [
+            'title' => 'privacy:metadata:task:title',
+            'notes' => 'privacy:metadata:task:notes',
+            'contactid' => 'privacy:metadata:task:contactid',
+            'assigneeid' => 'privacy:metadata:task:assigneeid',
+            'duedate' => 'privacy:metadata:task:duedate',
+            'usermodified' => 'privacy:metadata:task:usermodified',
+        ], 'privacy:metadata:task');
         $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
         return $collection;
     }
 
     /**
-     * SQL that finds whether a user appears anywhere, with :u1 to :u6 as the user id.
+     * SQL that finds whether a user appears anywhere, with :u1 to :u9 as the user id.
      *
      * @return string
      */
@@ -129,7 +146,9 @@ class provider implements
         return "EXISTS (SELECT 1 FROM {local_leadademy_contact} WHERE userid = :u1 OR ownerid = :u2 OR usermodified = :u3)
              OR EXISTS (SELECT 1 FROM {local_leadademy_company} WHERE ownerid = :u4)
              OR EXISTS (SELECT 1 FROM {local_leadademy_activity} WHERE userid = :u5)
-             OR EXISTS (SELECT 1 FROM {local_leadademy_campaign} WHERE usermodified = :u6)";
+             OR EXISTS (SELECT 1 FROM {local_leadademy_campaign} WHERE usermodified = :u6)
+             OR EXISTS (SELECT 1 FROM {local_leadademy_deal} WHERE ownerid = :u7 OR usermodified = :u8)
+             OR EXISTS (SELECT 1 FROM {local_leadademy_task} WHERE assigneeid = :u9 OR usermodified = :u10)";
     }
 
     /**
@@ -142,7 +161,7 @@ class provider implements
         $contextlist = new contextlist();
         $contextlist->add_from_sql(
             "SELECT id FROM {context} WHERE contextlevel = :level AND (" . self::user_exists_sql() . ")",
-            ['level' => CONTEXT_SYSTEM] + array_fill_keys(['u1', 'u2', 'u3', 'u4', 'u5', 'u6'], $userid)
+            ['level' => CONTEXT_SYSTEM] + array_fill_keys(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10'], $userid)
         );
         return $contextlist;
     }
@@ -162,6 +181,15 @@ class provider implements
         $userlist->add_from_sql('ownerid', "SELECT ownerid FROM {local_leadademy_company} WHERE ownerid <> 0", []);
         $userlist->add_from_sql('userid', "SELECT userid FROM {local_leadademy_activity} WHERE userid <> 0", []);
         $userlist->add_from_sql('usermodified', "SELECT usermodified FROM {local_leadademy_campaign} WHERE usermodified <> 0", []);
+        $stafffields = [
+            'local_leadademy_deal' => ['ownerid', 'usermodified'],
+            'local_leadademy_task' => ['assigneeid', 'usermodified'],
+        ];
+        foreach ($stafffields as $table => $fields) {
+            foreach ($fields as $field) {
+                $userlist->add_from_sql($field, "SELECT $field FROM {" . $table . "} WHERE $field <> 0", []);
+            }
+        }
     }
 
     /**
@@ -221,6 +249,17 @@ class provider implements
                     'clicked' => $row->timeclicked ? transform::datetime($row->timeclicked) : '',
                     'links' => $DB->get_fieldset_select('local_leadademy_click', 'url', 'sendid = ?', [$row->id])];
             }
+            $dealrows = [];
+            foreach (deals::for_contact((int) $contact->id) as $row) {
+                $dealrows[] = ['name' => $row->name, 'stage' => $row->stagename, 'status' => $row->status,
+                    'value' => $row->value . ' ' . $row->currency, 'created' => transform::datetime($row->timecreated)];
+            }
+            $taskrows = [];
+            foreach ($DB->get_records('local_leadademy_task', ['contactid' => $contact->id], 'id') as $row) {
+                $taskrows[] = ['title' => $row->title, 'type' => $row->type, 'notes' => $row->notes,
+                    'due' => $row->duedate ? transform::datetime($row->duedate) : '',
+                    'done' => $row->timedone ? transform::datetime($row->timedone) : ''];
+            }
             writer::with_context($context)->export_data(array_merge($subcontext, [$contact->email]), (object) [
                 'email' => $contact->email,
                 'firstname' => $contact->firstname,
@@ -236,6 +275,8 @@ class provider implements
                 'consent' => $consents,
                 'formsubmissions' => $submissions,
                 'campaignemails' => $emails,
+                'deals' => $dealrows,
+                'tasks' => $taskrows,
                 'automations' => array_values(array_map(fn($row) => ['automation' => $row->name, 'status' => $row->status,
                     'entered' => transform::datetime($row->timecreated)], $DB->get_records_sql(
                         "SELECT r.id, r.status, r.timecreated, a.name FROM {local_leadademy_automation_run} r
@@ -309,5 +350,9 @@ class provider implements
         $DB->set_field('local_leadademy_company', 'ownerid', 0, ['ownerid' => $userid]);
         $DB->set_field('local_leadademy_activity', 'userid', 0, ['userid' => $userid]);
         $DB->set_field('local_leadademy_campaign', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_leadademy_deal', 'ownerid', 0, ['ownerid' => $userid]);
+        $DB->set_field('local_leadademy_deal', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_leadademy_task', 'assigneeid', 0, ['assigneeid' => $userid]);
+        $DB->set_field('local_leadademy_task', 'usermodified', 0, ['usermodified' => $userid]);
     }
 }
