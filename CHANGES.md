@@ -1,5 +1,10 @@
 # Changes
 
+## 1.3.0 (2026-12-01)
+
+- For developers: other plugins can extend campaigns (extra settings in the campaign form, emails held back to send
+  later, a variant of the content per email, a section on the results page).
+
 ## 1.2.0 (2026-11-30)
 
 - For developers: automation steps from other plugins can hold branches of steps; new hooks to add contact

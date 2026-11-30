@@ -20,6 +20,7 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
+use local_leadademy\campaigns;
 use local_leadademy\lists;
 use local_leadademy\segments;
 use local_leadademy\templates;
@@ -86,6 +87,16 @@ class campaign_form extends \moodleform {
         $mform->setType('body_editor', PARAM_RAW);
         $mform->addElement('static', 'placeholders', '', get_string('placeholders', 'local_leadademy'));
 
+        $campaign = !empty($this->_customdata['id']) ? campaigns::get((int) $this->_customdata['id']) : null;
+        foreach (campaigns::extensions() as $extension) {
+            $extension->form_definition($mform, $campaign);
+            if ($campaign) {
+                foreach ($extension->options($campaign) as $setting => $value) {
+                    $mform->setDefault($extension->get_name() . '_' . $setting, $value);
+                }
+            }
+        }
+
         $this->add_action_buttons();
     }
 
@@ -103,6 +114,9 @@ class campaign_form extends \moodleform {
         }
         if (trim($data['subject']) === '' && empty($data['templateid'])) {
             $errors['subject'] = get_string('required');
+        }
+        foreach (campaigns::extensions() as $extension) {
+            $errors += $extension->form_validation($data);
         }
         return $errors;
     }

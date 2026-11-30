@@ -570,6 +570,7 @@ $string['stat_clicked'] = 'Clicked';
 $string['stat_clicks'] = 'Clicks';
 $string['stat_enrolled'] = 'Enrolled in a course since';
 $string['stat_failed'] = 'Failed';
+$string['stat_held'] = 'Held back';
 $string['stat_opened'] = 'Opened';
 $string['stat_queued'] = 'Waiting';
 $string['stat_sent'] = 'Sent';

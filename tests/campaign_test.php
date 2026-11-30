@@ -16,6 +16,7 @@
 
 namespace local_leadademy;
 
+use local_leadademy\campaign\extension;
 use local_leadademy\campaign\mailer;
 use local_leadademy\campaign\renderer;
 use local_leadademy\import\csv_importer;
@@ -244,5 +245,64 @@ final class campaign_test extends \advanced_testcase {
         $contact = contacts::get_by_email('fair@example.com');
         $this->assertTrue(consent::granted($contact->id));
         $this->assertSame('import', consent::current($contact->id)->source);
+    }
+
+    public function test_extension(): void {
+        global $DB;
+        $this->redirectHook(hook\campaign_extensions::class, function (hook\campaign_extensions $hook): void {
+            $hook->add_extension(new class extends extension {
+                /**
+                 * Part of the test double.
+                 */
+                public function get_name(): string {
+                    return 'split';
+                }
+                /**
+                 * Part of the test double: hold every second send back as variant b.
+                 *
+                 * @param \stdClass $campaign
+                 */
+                public function queued(\stdClass $campaign): void {
+                    global $DB;
+                    $ids = $DB->get_fieldset_select('local_leadademy_campaign_send', 'id', 'campaignid = ?', [$campaign->id]);
+                    sort($ids);
+                    foreach (array_slice($ids, 1, null) as $id) {
+                        $DB->update_record('local_leadademy_campaign_send', (object) ['id' => $id,
+                            'status' => campaigns::HELD, 'variant' => 'b']);
+                    }
+                }
+                /**
+                 * Part of the test double.
+                 *
+                 * @param \stdClass $campaign
+                 * @param string $variant
+                 */
+                public function prepare(\stdClass $campaign, string $variant): \stdClass {
+                    if ($variant === 'b') {
+                        $campaign->subject = $this->options($campaign)['subject'];
+                    }
+                    return $campaign;
+                }
+            });
+        });
+        $this->subscriber('ana@example.com', true, ['firstname' => 'Ana']);
+        $this->subscriber('ben@example.com', true, ['firstname' => 'Ben']);
+        $id = campaigns::save((object) ['name' => 'Split', 'subject' => 'Subject A', 'body' => '<p>Hi</p>',
+            'listids' => [$this->listid], 'split_subject' => 'Subject B']);
+        $this->assertSame(['split' => ['subject' => 'Subject B']], json_decode(campaigns::get($id)->options, true));
+        $this->assertSame('Subject B', json_decode(campaigns::get(campaigns::duplicate($id))->options)->split->subject);
+        $sink = $this->redirectEmails();
+
+        campaigns::schedule($id, time());
+        $this->assertSame(0, campaigns::send_batch($id));
+        $this->assertSame(['Subject A'], array_column($sink->get_messages(), 'subject'));
+        // Held sends keep the campaign going until the extension sends them.
+        $this->assertSame(campaigns::SENDING, campaigns::get($id)->status);
+        $this->assertSame(1, campaigns::stats(campaigns::get($id))->held);
+
+        $DB->set_field('local_leadademy_campaign_send', 'status', 'queued', ['campaignid' => $id, 'status' => campaigns::HELD]);
+        $this->assertSame(0, campaigns::send_batch($id));
+        $this->assertSame(['Subject A', 'Subject B'], array_column($sink->get_messages(), 'subject'));
+        $this->assertSame(campaigns::SENT, campaigns::get($id)->status);
     }
 }

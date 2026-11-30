@@ -455,8 +455,8 @@ final class engine {
             }
         }
         $sendid = $DB->insert_record('local_leadademy_campaign_send', (object) ['campaignid' => $campaign->id,
-            'contactid' => $contact->id, 'status' => 'queued', 'error' => '', 'timesent' => time(), 'timeopened' => 0,
-            'opens' => 0, 'timeclicked' => 0, 'clicks' => 0]);
+            'contactid' => $contact->id, 'status' => 'queued', 'variant' => '', 'error' => '', 'timesent' => time(),
+            'timeopened' => 0, 'opens' => 0, 'timeclicked' => 0, 'clicks' => 0]);
         $contact = clone $contact;
         $contact->companyname = $contact->companyid
             ? (string) $DB->get_field('local_leadademy_company', 'name', ['id' => $contact->companyid]) : '';
