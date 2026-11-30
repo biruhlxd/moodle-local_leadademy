@@ -38,7 +38,7 @@ use local_leadademy\templates;
 class step_form extends \moodleform {
     /** @var array Config keys each built-in step keeps. */
     private const KEYS = [
-        'wait' => ['until', 'amount', 'unit', 'cond', 'not', 'value', 'timeout'],
+        'wait' => ['until', 'amount', 'unit', 'cond', 'not', 'value', 'timeout', 'date'],
         'condition' => ['cond', 'not', 'value'],
         'notifyowner' => ['text'],
         'message' => ['subject', 'text'],
@@ -54,7 +54,7 @@ class step_form extends \moodleform {
         'createdeal' => ['id', 'name', 'value'],
         'movedeal' => ['id'],
         'createaccount' => [],
-        'enrol' => ['id', 'roleid'],
+        'enrol' => ['id', 'roleid', 'timestart'],
         'unenrol' => ['id'],
         'cohort' => ['id'],
         'group' => ['id'],
@@ -79,7 +79,9 @@ class step_form extends \moodleform {
 
         switch ($type) {
             case 'wait':
-                $mform->addElement('advcheckbox', 'until', $str('waituntil'), $str('waituntil_desc'));
+                // Stored as until: 0 for a time, 1 for a condition (as before), date for a date and time.
+                $mform->addElement('select', 'until', $str('waitmode'), [0 => $str('waitmode_for'),
+                    1 => $str('waitmode_condition'), 'date' => $str('waitmode_date')]);
                 $mform->addElement('group', 'forrow', $str('waitfor'), [
                     $mform->createElement('text', 'amount', '', ['size' => 4]),
                     $mform->createElement('select', 'unit', '', [MINSECS => get_string('minutes'),
@@ -88,13 +90,18 @@ class step_form extends \moodleform {
                 $mform->setType('amount', PARAM_INT);
                 $mform->setDefault('amount', 1);
                 $mform->setDefault('unit', DAYSECS);
-                $mform->hideIf('forrow', 'until', 'checked');
+                $mform->hideIf('forrow', 'until', 'in', ['1', 'date']);
                 $this->add_condition($mform);
-                $mform->hideIf('condrow', 'until', 'notchecked');
+                $mform->hideIf('condrow', 'until', 'in', ['0', 'date']);
                 $mform->addElement('text', 'timeout', $str('waittimeout'), ['size' => 4]);
                 $mform->setType('timeout', PARAM_INT);
                 $mform->setDefault('timeout', 7);
-                $mform->hideIf('timeout', 'until', 'notchecked');
+                $mform->hideIf('timeout', 'until', 'in', ['0', 'date']);
+                $mform->addElement('date_time_selector', 'date', $str('waitdate'));
+                $mform->setDefault('date', usergetmidnight(time()) + 8 * DAYSECS + 9 * HOURSECS);
+                $mform->hideIf('date', 'until', 'neq', 'date');
+                $mform->addElement('static', 'datehelp', '', $str('waitdate_help'));
+                $mform->hideIf('datehelp', 'until', 'neq', 'date');
                 break;
             case 'condition':
                 $this->add_condition($mform);
@@ -201,6 +208,8 @@ class step_form extends \moodleform {
                         $menu[$role->id] = $role->localname;
                     }
                     $mform->addElement('select', 'roleid', get_string('role'), $menu);
+                    $mform->addElement('date_time_selector', 'timestart', $str('enrolstart'), ['optional' => true]);
+                    $mform->addElement('static', 'enrolstarthelp', '', $str('enrolstart_help'));
                 }
                 $mform->addElement('static', 'enrolhelp', '', $str('step_enrol_help'));
                 break;
@@ -268,11 +277,12 @@ class step_form extends \moodleform {
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
         $type = $this->_customdata['type'];
-        $needscondition = $type === 'condition' || ($type === 'wait' && !empty($data['until']));
+        $needscondition = $type === 'condition' || ($type === 'wait' && (string) ($data['until'] ?? '') === '1');
         if ($needscondition && empty($data['cond'])) {
             $errors['condrow'] = get_string('required');
         }
         if ($type === 'wait' && empty($data['until']) && (int) $data['amount'] < 1) {
+            // Only waiting for a time needs an amount; until is 0 for that.
             $errors['forrow'] = get_string('error_days', 'local_leadademy');
         }
         if ($type === 'email') {

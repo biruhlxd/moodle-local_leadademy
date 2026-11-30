@@ -471,6 +471,12 @@ final class automations {
         $id = (int) ($config['id'] ?? 0);
         switch ($step->type) {
             case 'wait':
+                if (($config['until'] ?? '') === 'date') {
+                    return $str('stepdesc_waitdate', userdate(
+                        (int) ($config['date'] ?? 0),
+                        get_string('strftimedatetime', 'langconfig')
+                    ));
+                }
                 if (!empty($config['until'])) {
                     return $str('stepdesc_waituntil', (object) ['condition' => self::describe_condition($config),
                         'days' => (int) ($config['timeout'] ?? 0)]);
@@ -498,8 +504,16 @@ final class automations {
             case 'setowner':
                 return $str('stepdesc_setowner', output\page::user_name($id));
             case 'enrol':
+                $text = $str('stepdesc_enrol', self::object_name('course', $id));
+                if (!empty($config['timestart'])) {
+                    $text .= ', ' . $str('stepdesc_enrolfrom', userdate(
+                        (int) $config['timestart'],
+                        get_string('strftimedatetime', 'langconfig')
+                    ));
+                }
+                return $text;
             case 'unenrol':
-                return $str('stepdesc_' . $step->type, self::object_name('course', $id));
+                return $str('stepdesc_unenrol', self::object_name('course', $id));
             case 'cohort':
                 return $str('stepdesc_cohort', format_string((string) $DB->get_field('cohort', 'name', ['id' => $id])));
             case 'group':

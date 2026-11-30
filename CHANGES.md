@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1.0 (2026-11-30)
+
+- Wait step: wait until a date and time, so a whole intake goes on together on its start date; contacts who arrive
+  later go straight on.
+- Enrol step: optional "Access starts" date, so learners can be enrolled when they register and open the course from
+  the start date.
+
 ## 1.0.0 (2026-11-30)
 
 First stable release.

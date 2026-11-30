@@ -354,6 +354,11 @@ final class engine {
             if (!$run->waitstart) {
                 $run->waitstart = $now;
             }
+            if (($config['until'] ?? '') === 'date') {
+                // Contacts who arrive after the date go straight on.
+                $date = (int) ($config['date'] ?? 0);
+                return $now >= $date ? 0 : $date;
+            }
             if (!empty($config['until'])) {
                 $deadline = $run->waitstart + max(0, (int) ($config['timeout'] ?? 0)) * DAYSECS;
                 if (self::matches($config, $contact) || $now >= $deadline) {
@@ -562,7 +567,12 @@ final class engine {
                 if (!$instance || !($plugin = enrol_get_plugin('manual'))) {
                     throw new \moodle_exception('error_nomanualenrol', 'local_leadademy');
                 }
-                $plugin->enrol_user($instance, self::userid($contact), (int) ($config['roleid'] ?? 0) ?: (int) $instance->roleid);
+                $plugin->enrol_user(
+                    $instance,
+                    self::userid($contact),
+                    (int) ($config['roleid'] ?? 0) ?: (int) $instance->roleid,
+                    (int) ($config['timestart'] ?? 0)
+                );
                 return;
             case 'unenrol':
                 $userid = self::userid($contact);
@@ -762,7 +772,11 @@ final class engine {
             $config = automations::config($step);
             $outcome = $str('dry_do');
             if ($step->type === 'wait') {
-                $outcome = !empty($config['until']) && self::matches($config, $contact) ? $str('dry_metnow') : $str('dry_wait');
+                if (($config['until'] ?? '') === 'date') {
+                    $outcome = time() >= (int) ($config['date'] ?? 0) ? $str('dry_datepassed') : $str('dry_wait');
+                } else {
+                    $outcome = !empty($config['until']) && self::matches($config, $contact) ? $str('dry_metnow') : $str('dry_wait');
+                }
             } else if ($step->type === 'condition') {
                 if (!self::matches($config, $contact)) {
                     $lines[] = [automations::step_label($step), $str('dry_exit')];

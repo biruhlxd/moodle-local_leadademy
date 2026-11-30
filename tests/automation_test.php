@@ -247,6 +247,52 @@ final class automation_test extends \advanced_testcase {
         );
     }
 
+    public function test_wait_until_date_and_enrol_with_start(): void {
+        global $DB;
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $start = time() + 10 * DAYSECS;
+        $automation = $this->automation('manual', [
+            ['enrol', ['id' => $course->id, 'timestart' => $start]],
+            ['wait', ['until' => 'date', 'date' => $start]],
+            ['addtag', ['id' => tags::id_for('started')]],
+        ]);
+        $early = contacts::create(['email' => $user->email, 'userid' => $user->id]);
+        engine::enter($automation, $early->id);
+        engine::run_due(time() + 30);
+
+        // Enrolled now, with access from the start date; waiting until then.
+        $ue = $DB->get_record_sql("SELECT ue.* FROM {user_enrolments} ue JOIN {enrol} e ON e.id = ue.enrolid
+                                    WHERE e.courseid = ? AND ue.userid = ?", [$course->id, $user->id]);
+        $this->assertEquals($start, $ue->timestart);
+        $run = $this->runs($automation->id)[0];
+        $this->assertSame(engine::RUN_ACTIVE, $run->status);
+        $this->assertEquals($start, $run->nextrun);
+        $this->assertNotContains('started', tags::for_contact($early->id));
+
+        // The start date has come.
+        $DB->set_field('local_leadademy_automation_run', 'nextrun', time() - 1, ['id' => $run->id]);
+        $DB->set_field(
+            'local_leadademy_automation_step',
+            'config',
+            json_encode(['until' => 'date', 'date' => time() - 60]),
+            ['automationid' => $automation->id, 'type' => 'wait']
+        );
+        engine::run_due(time() + 30);
+        $this->assertSame(engine::RUN_DONE, $this->runs($automation->id)[0]->status);
+        $this->assertContains('started', tags::for_contact($early->id));
+
+        // Someone arriving after the date does not wait.
+        $late = contacts::create(['email' => 'late@example.com']);
+        $wait = automations::save((object) ['name' => 'Date wait', 'triggertype' => 'manual']);
+        automations::save_step($wait, 'wait', ['until' => 'date', 'date' => time() - DAYSECS]);
+        automations::save_step($wait, 'addtag', ['id' => tags::id_for('late')]);
+        automations::activate($wait);
+        engine::enter(automations::get($wait), $late->id);
+        engine::run_due(time() + 30);
+        $this->assertContains('late', tags::for_contact($late->id));
+    }
+
     public function test_date_time_trigger(): void {
         fields::save((object) ['objecttype' => fields::CONTACT, 'shortname' => 'renewal', 'name' => 'Renewal',
             'datatype' => 'date']);
