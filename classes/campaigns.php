@@ -38,6 +38,8 @@ final class campaigns {
     public const SENT = 'sent';
     /** @var string Stopped before it finished. */
     public const CANCELLED = 'cancelled';
+    /** @var string The email of an automation step; sent one at a time, not listed with campaigns. */
+    public const AUTOMATION = 'automation';
     /** @var int Emails per batch task. */
     public const BATCH = 200;
 
@@ -60,7 +62,12 @@ final class campaigns {
      */
     public static function all(): array {
         global $DB;
-        return $DB->get_records('local_leadademy_campaign', null, 'timecreated DESC, id DESC');
+        return $DB->get_records_select(
+            'local_leadademy_campaign',
+            'status <> ?',
+            [self::AUTOMATION],
+            'timecreated DESC, id DESC'
+        );
     }
 
     /**
@@ -148,8 +155,7 @@ final class campaigns {
      */
     public static function audience_sql(stdClass $campaign): array {
         global $DB;
-        $where = ["c.status <> :archived", "c.email <> ''"];
-        $params = ['archived' => 'archived'];
+        [$where, $params] = self::allowed_sql();
         $listids = self::listids($campaign);
         if ($listids) {
             [$insql, $inparams] = $DB->get_in_or_equal($listids, SQL_PARAMS_NAMED, 'aul');
@@ -165,6 +171,18 @@ final class campaigns {
             // No audience chosen: nobody.
             $where[] = '1 = 0';
         }
+        return [implode(' AND ', $where), $params];
+    }
+
+    /**
+     * Conditions (contacts as c) for anyone who may get marketing email: not archived, with an address, and, with
+     * "require consent" on, agreed to emails. Anyone whose latest consent is withdrawn never gets one.
+     *
+     * @return array [where parts, params]
+     */
+    private static function allowed_sql(): array {
+        $where = ["c.status <> :archived", "c.email <> ''"];
+        $params = ['archived' => 'archived'];
         if (get_config('local_leadademy', 'requireconsent')) {
             [$sql, $consentparams] = consent::granted_sql('auc');
             $where[] = $sql;
@@ -177,7 +195,43 @@ final class campaigns {
                                                           AND cw2.id > cw.id))";
             $params += ['auwch' => consent::EMAIL, 'auwch2' => consent::EMAIL, 'auw' => consent::WITHDRAWN];
         }
-        return [implode(' AND ', $where), $params];
+        return [$where, $params];
+    }
+
+    /**
+     * Whether a contact may get marketing email now.
+     *
+     * @param int $contactid
+     * @return bool
+     */
+    public static function may_email(int $contactid): bool {
+        global $DB;
+        [$where, $params] = self::allowed_sql();
+        return $DB->record_exists_sql(
+            'SELECT 1 FROM {local_leadademy_contact} c WHERE c.id = :mecontact AND ' . implode(' AND ', $where),
+            $params + ['mecontact' => $contactid]
+        );
+    }
+
+    /**
+     * Create or change the email of an automation step.
+     *
+     * @param stdClass $data id (0 for new), name, subject, body.
+     * @return int
+     */
+    public static function save_automation_email(stdClass $data): int {
+        global $DB, $USER;
+        $record = (object) ['name' => trim($data->name), 'subject' => trim($data->subject), 'body' => $data->body,
+            'timemodified' => time(), 'usermodified' => $USER->id];
+        if (!empty($data->id)) {
+            $record->id = $data->id;
+            $DB->update_record('local_leadademy_campaign', $record);
+            return (int) $data->id;
+        }
+        $record->status = self::AUTOMATION;
+        $record->listids = '[]';
+        $record->timecreated = $record->timemodified;
+        return $DB->insert_record('local_leadademy_campaign', $record);
     }
 
     /**
@@ -414,7 +468,8 @@ final class campaigns {
         $DB->update_record('local_leadademy_campaign_send', (object) ['id' => $sendid, 'opens' => $send->opens + 1,
             'timeopened' => $send->timeopened ?: time()]);
         if (!$send->timeopened) {
-            activity::add($send->contactid, 'campaignopened', ['campaign' => self::name($send->campaignid)], 0);
+            activity::add($send->contactid, 'campaignopened', ['campaign' => self::name($send->campaignid),
+                'campaignid' => (int) $send->campaignid], 0);
         }
     }
 
@@ -436,10 +491,12 @@ final class campaigns {
             'opens' => max(1, (int) $send->opens)]);
         $DB->insert_record('local_leadademy_click', (object) ['sendid' => $sendid, 'url' => $url, 'timecreated' => $now]);
         if (!$send->timeopened) {
-            activity::add($send->contactid, 'campaignopened', ['campaign' => self::name($send->campaignid)], 0);
+            activity::add($send->contactid, 'campaignopened', ['campaign' => self::name($send->campaignid),
+                'campaignid' => (int) $send->campaignid], 0);
         }
         if (!$send->timeclicked) {
-            activity::add($send->contactid, 'campaignclicked', ['campaign' => self::name($send->campaignid)], 0);
+            activity::add($send->contactid, 'campaignclicked', ['campaign' => self::name($send->campaignid),
+                'campaignid' => (int) $send->campaignid], 0);
         }
     }
 

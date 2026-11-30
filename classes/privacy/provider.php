@@ -108,6 +108,15 @@ class provider implements
         $collection->add_database_table('local_leadademy_campaign', [
             'usermodified' => 'privacy:metadata:campaign:usermodified',
         ], 'privacy:metadata:campaign');
+        $collection->add_database_table('local_leadademy_automation_run', [
+            'automationid' => 'privacy:metadata:automation_run:automationid',
+            'status' => 'privacy:metadata:automation_run:status',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:automation_run');
+        $collection->add_database_table('local_leadademy_automation', [
+            'usermodified' => 'privacy:metadata:automation:usermodified',
+        ], 'privacy:metadata:automation');
+        $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
         return $collection;
     }
 
@@ -227,6 +236,13 @@ class provider implements
                 'consent' => $consents,
                 'formsubmissions' => $submissions,
                 'campaignemails' => $emails,
+                'automations' => array_values(array_map(fn($row) => ['automation' => $row->name, 'status' => $row->status,
+                    'entered' => transform::datetime($row->timecreated)], $DB->get_records_sql(
+                        "SELECT r.id, r.status, r.timecreated, a.name FROM {local_leadademy_automation_run} r
+                           JOIN {local_leadademy_automation} a ON a.id = r.automationid
+                          WHERE r.contactid = ? ORDER BY r.id",
+                        [$contact->id]
+                    ))),
             ]);
         }
     }

@@ -276,7 +276,7 @@
         <KEY NAME="contactid" TYPE="foreign" FIELDS="contactid" REFTABLE="local_leadademy_contact" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="campaignid-contactid" UNIQUE="true" FIELDS="campaignid, contactid"/>
+        <INDEX NAME="campaignid-contactid" UNIQUE="false" FIELDS="campaignid, contactid" COMMENT="Not unique: an automation email can go to a contact more than once"/>
         <INDEX NAME="campaignid-status" UNIQUE="false" FIELDS="campaignid, status"/>
       </INDEXES>
     </TABLE>
@@ -291,6 +291,64 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
         <KEY NAME="sendid" TYPE="foreign" FIELDS="sendid" REFTABLE="local_leadademy_campaign_send" REFFIELDS="id"/>
       </KEYS>
+    </TABLE>
+    <TABLE NAME="local_leadademy_automation" COMMENT="Automations: a trigger and steps in order">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="draft" SEQUENCE="false" COMMENT="draft, active or paused"/>
+        <FIELD NAME="triggertype" TYPE="char" LENGTH="100" NOTNULL="true" DEFAULT="manual" SEQUENCE="false"/>
+        <FIELD NAME="triggerid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Course, tag, list, form, campaign or field it applies to; 0 for any"/>
+        <FIELD NAME="triggervalue" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Days, for inactivity and date triggers (negative: before)"/>
+        <FIELD NAME="reentry" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 when contacts may enter more than once"/>
+        <FIELD NAME="mingap" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="86400" SEQUENCE="false" COMMENT="Seconds between two entries of one contact"/>
+        <FIELD NAME="goal" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON condition that ends the automation for a contact"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status-triggertype" UNIQUE="false" FIELDS="status, triggertype"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_leadademy_automation_step" COMMENT="Steps of automations">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="automationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="type" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="wait, condition, email or an action"/>
+        <FIELD NAME="config" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="automationid" TYPE="foreign" FIELDS="automationid" REFTABLE="local_leadademy_automation" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_leadademy_automation_run" COMMENT="One contact going through an automation">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="automationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="contactid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="stepid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="The step to run next; 0 when ended"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="active" SEQUENCE="false" COMMENT="active, done, goal, exited or stopped"/>
+        <FIELD NAME="waitstart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the contact reached the wait step it is on"/>
+        <FIELD NAME="nextrun" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="lasterror" TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="automationid" TYPE="foreign" FIELDS="automationid" REFTABLE="local_leadademy_automation" REFFIELDS="id"/>
+        <KEY NAME="contactid" TYPE="foreign" FIELDS="contactid" REFTABLE="local_leadademy_contact" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status-nextrun" UNIQUE="false" FIELDS="status, nextrun"/>
+        <INDEX NAME="automationid-contactid" UNIQUE="false" FIELDS="automationid, contactid"/>
+      </INDEXES>
     </TABLE>
   </TABLES>
 </XMLDB>

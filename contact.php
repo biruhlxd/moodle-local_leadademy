@@ -203,6 +203,52 @@ if (!$memberships) {
     }
     echo html_writer::alist($items);
 }
+
+// Automations.
+if (has_capability('local/leadademy:manageautomations', context_system::instance())) {
+    echo $OUTPUT->heading(get_string('tab_automations', 'local_leadademy'), 3);
+    $runs = $DB->get_records_sql(
+        "SELECT r.id, r.status, r.timecreated, r.automationid, a.name
+           FROM {local_leadademy_automation_run} r
+           JOIN {local_leadademy_automation} a ON a.id = r.automationid
+          WHERE r.contactid = ?
+       ORDER BY r.id DESC",
+        [$id],
+        0,
+        20
+    );
+    $items = [];
+    foreach ($runs as $run) {
+        $items[] = html_writer::link(
+            new moodle_url('/local/leadademy/automations.php', ['action' => 'view', 'id' => $run->automationid]),
+            format_string($run->name)
+        ) . ' · ' . get_string('runstatus_' . $run->status, 'local_leadademy') . ' · ' . page::date((int) $run->timecreated);
+    }
+    echo $items ? html_writer::alist($items) : html_writer::tag(
+        'p',
+        get_string('noruns', 'local_leadademy'),
+        ['class' => 'text-muted']
+    );
+    $active = $DB->get_records_menu(
+        'local_leadademy_automation',
+        ['status' => local_leadademy\automations::ACTIVE],
+        'name',
+        'id, name'
+    );
+    if ($active) {
+        $select = new single_select(
+            new moodle_url('/local/leadademy/automations.php', ['action' => 'addcontact', 'contactid' => $id,
+                'sesskey' => sesskey()]),
+            'id',
+            array_map('format_string', $active),
+            '',
+            ['' => get_string('addtoautomation', 'local_leadademy')]
+        );
+        $select->method = 'post';
+        $select->set_label(get_string('addtoautomation', 'local_leadademy'), ['class' => 'visually-hidden sr-only']);
+        echo $OUTPUT->render($select);
+    }
+}
 echo html_writer::end_div();
 
 // Timeline.

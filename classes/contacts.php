@@ -177,6 +177,7 @@ final class contacts {
             [$id]
         );
         $DB->delete_records('local_leadademy_campaign_send', ['contactid' => $id]);
+        $DB->delete_records('local_leadademy_automation_run', ['contactid' => $id]);
         fields::delete_values(fields::CONTACT, $id);
         $DB->delete_records(self::TABLE, ['id' => $id]);
     }

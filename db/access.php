@@ -49,6 +49,13 @@ $capabilities = [
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => ['manager' => CAP_ALLOW],
     ],
+    'local/leadademy:manageautomations' => [
+        // Automations can create accounts and enrol users in courses.
+        'riskbitmask' => RISK_SPAM | RISK_XSS | RISK_PERSONAL | RISK_CONFIG,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => ['manager' => CAP_ALLOW],
+    ],
     'local/leadademy:managesettings' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',

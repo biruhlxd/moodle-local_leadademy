@@ -220,7 +220,7 @@ final class signup_forms {
             'ip' => \core_text::substr($ip, 0, 45),
             'timecreated' => time(),
         ]);
-        activity::add($contact->id, 'formsubmitted', ['form' => format_string($form->name)], 0);
+        activity::add($contact->id, 'formsubmitted', ['form' => format_string($form->name), 'formid' => (int) $form->id], 0);
 
         if ($form->consenttext !== '' && !empty($values['consent'])) {
             consent::record($contact->id, consent::GRANTED, 'form:' . $form->id, $form->consenttext);

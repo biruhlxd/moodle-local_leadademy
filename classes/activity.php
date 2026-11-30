@@ -33,6 +33,7 @@ final class activity {
         'created', 'imported', 'synced', 'updated', 'note', 'userlinked', 'userunlinked', 'tagadded', 'tagremoved',
         'listjoined', 'listleft', 'listpending', 'formsubmitted', 'consentgranted', 'consentwithdrawn', 'enrolled', 'unenrolled',
         'activitycompleted', 'coursecompleted', 'badgeawarded', 'campaignsent', 'campaignopened', 'campaignclicked',
+        'automationentered', 'automationdone', 'automationgoal', 'automationexited', 'automationstopped', 'automationerror', 'automationskipped',
     ];
 
     /**
@@ -47,13 +48,16 @@ final class activity {
      */
     public static function add(int $contactid, string $type, array $data = [], ?int $userid = null, ?int $time = null): int {
         global $DB, $USER;
-        return $DB->insert_record('local_leadademy_activity', (object) [
+        $id = $DB->insert_record('local_leadademy_activity', (object) [
             'contactid' => $contactid,
             'type' => $type,
             'data' => $data ? json_encode($data) : null,
             'userid' => $userid ?? (int) ($USER->id ?? 0),
             'timecreated' => $time ?? time(),
         ]);
+        // Let the contact into automations with this trigger.
+        automation\engine::trigger($contactid, $type, $data);
+        return $id;
     }
 
     /**

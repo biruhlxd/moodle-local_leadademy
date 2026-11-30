@@ -139,6 +139,13 @@ if ($hassiteconfig) {
         0,
         PARAM_INT
     ));
+    $settings->add(new admin_setting_configtext(
+        'local_leadademy/emailcap',
+        new lang_string('emailcap', 'local_leadademy'),
+        new lang_string('emailcap_desc', 'local_leadademy'),
+        1,
+        PARAM_INT
+    ));
     $settings->add(new admin_setting_configcheckbox(
         'local_leadademy/requireconsent',
         new lang_string('requireconsent', 'local_leadademy'),

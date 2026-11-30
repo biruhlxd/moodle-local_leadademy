@@ -97,7 +97,8 @@ final class tags {
             return false;
         }
         $DB->insert_record('local_leadademy_contact_tag', (object) ['contactid' => $contactid, 'tagid' => $tagid]);
-        activity::add($contactid, 'tagadded', ['tag' => $DB->get_field('local_leadademy_tag', 'name', ['id' => $tagid])]);
+        activity::add($contactid, 'tagadded', ['tag' => $DB->get_field('local_leadademy_tag', 'name', ['id' => $tagid]),
+            'tagid' => $tagid]);
         return true;
     }
 
@@ -111,7 +112,8 @@ final class tags {
         global $DB;
         if ($DB->record_exists('local_leadademy_contact_tag', ['contactid' => $contactid, 'tagid' => $tagid])) {
             $DB->delete_records('local_leadademy_contact_tag', ['contactid' => $contactid, 'tagid' => $tagid]);
-            activity::add($contactid, 'tagremoved', ['tag' => $DB->get_field('local_leadademy_tag', 'name', ['id' => $tagid])]);
+            activity::add($contactid, 'tagremoved', ['tag' => $DB->get_field('local_leadademy_tag', 'name', ['id' => $tagid]),
+                'tagid' => $tagid]);
         }
     }
 

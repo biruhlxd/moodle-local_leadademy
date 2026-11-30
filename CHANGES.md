@@ -1,5 +1,22 @@
 # Changes
 
+## 0.4.0 (2026-11-30)
+
+- Automations: a trigger lets contacts in, then each contact goes through the steps on their own; state is kept in the
+  database, so cron gaps and restarts do not lose anyone.
+- Triggers: contact added or changed, tag added or removed, joined or left a list, filled in a form, opened or clicked
+  an email, unsubscribed, got a Moodle account, enrolled, unenrolled, completed an activity or a course, badge awarded,
+  not logged in for N days, N days before or after a date field, and added by staff or another automation.
+- Steps: wait (a time, or until a condition with a time-out), condition (leave if not met), send an email, notify the
+  owner, send a Moodle message, add or remove a tag or list, set a field, status or owner, create a Moodle account,
+  enrol or unenrol (manual enrolment), add to a cohort or group, start another automation.
+- Goal: meeting it ends the automation for a contact. Entry once, or every time with a minimum gap.
+- Automation emails use the campaign footer, tracking and unsubscribe; they go only to contacts who may get marketing
+  email, and at most N per contact per day (setting, default 1). Results per email step.
+- Dry run for one contact, and how many a time trigger would let in now. Contacts in each automation, with stop.
+- Up to 3 automations active at once. Other plugins can add triggers and actions through a hook.
+- New capability local/leadademy:manageautomations (RISK_CONFIG: it can enrol users).
+
 ## 0.3.0 (2026-11-30)
 
 - Campaigns: write an email in the editor (or start from a template) with {firstname}, {lastname}, {email}, {company};

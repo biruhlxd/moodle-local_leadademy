@@ -136,7 +136,8 @@ final class lists {
                 'listid' => $listid, 'contactid' => $contactid, 'status' => self::SUBSCRIBED, 'timesubscribed' => $now,
             ]);
         }
-        activity::add($contactid, 'listjoined', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid])]);
+        activity::add($contactid, 'listjoined', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid]),
+            'listid' => $listid]);
         return true;
     }
 
@@ -156,7 +157,8 @@ final class lists {
             'local_leadademy_list_member',
             (object) ['id' => $member->id, 'status' => self::UNSUBSCRIBED, 'timeunsubscribed' => time()]
         );
-        activity::add($contactid, 'listleft', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid])]);
+        activity::add($contactid, 'listleft', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid]),
+            'listid' => $listid]);
     }
 
     /**
@@ -198,7 +200,8 @@ final class lists {
                 'listid' => $listid, 'contactid' => $contactid, 'status' => self::PENDING,
             ]);
         }
-        activity::add($contactid, 'listpending', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid])]);
+        activity::add($contactid, 'listpending', ['list' => $DB->get_field('local_leadademy_list', 'name', ['id' => $listid]),
+            'listid' => $listid]);
         return true;
     }
 

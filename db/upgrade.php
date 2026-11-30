@@ -59,5 +59,25 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026113001, 'local', 'leadademy');
     }
 
+    if ($oldversion < 2026113003) {
+        // Automations; automation emails can reach a contact more than once, so sends are no longer unique.
+        $table = new xmldb_table('local_leadademy_campaign_send');
+        $index = new xmldb_index('campaignid-contactid', XMLDB_INDEX_UNIQUE, ['campaignid', 'contactid']);
+        if ($dbman->index_exists($table, $index)) {
+            $dbman->drop_index($table, $index);
+        }
+        $index = new xmldb_index('campaignid-contactid', XMLDB_INDEX_NOTUNIQUE, ['campaignid', 'contactid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        $file = __DIR__ . '/install.xml';
+        foreach (['local_leadademy_automation', 'local_leadademy_automation_step', 'local_leadademy_automation_run'] as $name) {
+            if (!$dbman->table_exists($name)) {
+                $dbman->install_one_table_from_xmldb_file($file, $name);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026113003, 'local', 'leadademy');
+    }
+
     return true;
 }
