@@ -91,7 +91,7 @@ if ($hassiteconfig) {
         [
             'moodle' => new lang_string('transport_moodle', 'local_leadademy'),
             'smtp' => new lang_string('transport_smtp', 'local_leadademy'),
-        ]
+        ] + array_map(fn($transport) => $transport->get_name(), \local_leadademy\campaign\mailer::extra_transports())
     ));
     $settings->add(new admin_setting_configtext(
         'local_leadademy/smtphost',

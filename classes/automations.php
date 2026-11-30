@@ -131,7 +131,7 @@ final class automations {
      */
     public static function delete(int $id): void {
         global $DB;
-        foreach (self::steps($id) as $step) {
+        foreach ($DB->get_records('local_leadademy_automation_step', ['automationid' => $id]) as $step) {
             self::delete_step_email($step);
         }
         $DB->delete_records('local_leadademy_automation_run', ['automationid' => $id]);
@@ -189,14 +189,59 @@ final class automations {
     }
 
     /**
-     * Steps of an automation, in order.
+     * Steps of an automation, in order. A step with branches is followed by the steps in its branches; each step has
+     * a depth, 0 at the top. Steps in the branches of a step that no longer has branches are left out.
      *
      * @param int $automationid
      * @return stdClass[]
      */
     public static function steps(int $automationid): array {
         global $DB;
-        return $DB->get_records('local_leadademy_automation_step', ['automationid' => $automationid], 'sortorder, id');
+        $groups = [];
+        $records = $DB->get_records('local_leadademy_automation_step', ['automationid' => $automationid], 'sortorder, id');
+        foreach ($records as $step) {
+            $groups[$step->parentid . ':' . $step->branch][] = $step;
+        }
+        $ordered = [];
+        $add = function (int $parentid, string $branch, int $depth) use (&$add, &$ordered, $groups): void {
+            foreach ($groups[$parentid . ':' . $branch] ?? [] as $step) {
+                $step->depth = $depth;
+                $ordered[$step->id] = $step;
+                foreach (array_keys(self::branches($step)) as $key) {
+                    $add((int) $step->id, (string) $key, $depth + 1);
+                }
+            }
+        };
+        $add(0, '', 0);
+        return $ordered;
+    }
+
+    /**
+     * The steps of one branch, or of the top level, in order.
+     *
+     * @param int $automationid
+     * @param int $parentid 0 for the top level.
+     * @param string $branch
+     * @return stdClass[]
+     */
+    public static function siblings(int $automationid, int $parentid = 0, string $branch = ''): array {
+        global $DB;
+        return $DB->get_records(
+            'local_leadademy_automation_step',
+            ['automationid' => $automationid, 'parentid' => $parentid, 'branch' => $branch],
+            'sortorder, id'
+        );
+    }
+
+    /**
+     * The branches of a step: none unless another plugin's step has them.
+     *
+     * @param stdClass $step
+     * @return string[] Name by branch key.
+     */
+    public static function branches(stdClass $step): array {
+        $action = self::extra_action((string) $step->type);
+        return $action ? $action->get_branches() : [];
     }
 
     /**
@@ -222,30 +267,48 @@ final class automations {
     }
 
     /**
-     * Add a step at the end, or change one.
+     * Add a step at the end of the top level or of a branch, or change one.
      *
      * @param int $automationid
      * @param string $type
      * @param array $config
      * @param int $id 0 for a new step.
+     * @param int $parentid For a new step: the step whose branch it goes in, 0 for the top level.
+     * @param string $branch For a new step: the branch of the parent.
      * @return int
      */
-    public static function save_step(int $automationid, string $type, array $config, int $id = 0): int {
+    public static function save_step(
+        int $automationid,
+        string $type,
+        array $config,
+        int $id = 0,
+        int $parentid = 0,
+        string $branch = ''
+    ): int {
         global $DB;
         if ($id) {
             $DB->update_record('local_leadademy_automation_step', (object) ['id' => $id, 'config' => json_encode($config)]);
             return $id;
         }
+        if ($parentid) {
+            $parent = self::step($parentid);
+            if ((int) $parent->automationid !== $automationid || !isset(self::branches($parent)[$branch])) {
+                throw new \invalid_parameter_exception('branch');
+            }
+        } else {
+            $branch = '';
+        }
         $sortorder = (int) $DB->get_field_sql(
-            'SELECT MAX(sortorder) FROM {local_leadademy_automation_step} WHERE automationid = ?',
-            [$automationid]
+            'SELECT MAX(sortorder) FROM {local_leadademy_automation_step} WHERE automationid = ? AND parentid = ? AND branch = ?',
+            [$automationid, $parentid, $branch]
         ) + 1;
         return $DB->insert_record('local_leadademy_automation_step', (object) ['automationid' => $automationid,
-            'sortorder' => $sortorder, 'type' => $type, 'config' => json_encode($config)]);
+            'parentid' => $parentid, 'branch' => $branch, 'sortorder' => $sortorder, 'type' => $type,
+            'config' => json_encode($config)]);
     }
 
     /**
-     * Delete a step; contacts on it move to the next one.
+     * Delete a step and the steps in its branches; contacts on them move to the step after it.
      *
      * @param int $id
      */
@@ -253,15 +316,25 @@ final class automations {
         global $DB;
         $step = self::step($id);
         $next = self::next_step($step);
+        $gone = [$step->id => $step];
+        $parents = [$step->id];
+        while ($parents) {
+            $children = $DB->get_records_list('local_leadademy_automation_step', 'parentid', $parents);
+            $gone += $children;
+            $parents = array_keys($children);
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($gone), SQL_PARAMS_NAMED);
         $DB->execute(
             "UPDATE {local_leadademy_automation_run}
                 SET stepid = :next, waitstart = 0, nextrun = :now, status = :status
-              WHERE stepid = :id AND status = :active",
-            ['next' => $next ? $next->id : 0, 'now' => time(), 'id' => $id, 'active' => engine::RUN_ACTIVE,
+              WHERE stepid $insql AND status = :active",
+            $params + ['next' => $next ? $next->id : 0, 'now' => time(), 'active' => engine::RUN_ACTIVE,
                 'status' => $next ? engine::RUN_ACTIVE : engine::RUN_DONE]
         );
-        self::delete_step_email($step);
-        $DB->delete_records('local_leadademy_automation_step', ['id' => $id]);
+        foreach ($gone as $one) {
+            self::delete_step_email($one);
+        }
+        $DB->delete_records_list('local_leadademy_automation_step', 'id', array_keys($gone));
     }
 
     /**
@@ -277,14 +350,14 @@ final class automations {
     }
 
     /**
-     * Swap a step with the one before (-1) or after (1).
+     * Swap a step with the one before (-1) or after (1) in its branch.
      *
      * @param int $id
      * @param int $direction
      */
     public static function move_step(int $id, int $direction): void {
         $step = self::step($id);
-        $ids = array_map(fn($s) => (int) $s->id, array_values(self::steps((int) $step->automationid)));
+        $ids = array_map('intval', array_keys(self::siblings((int) $step->automationid, (int) $step->parentid, $step->branch)));
         $position = array_search($id, $ids, true) + ($direction < 0 ? -1 : 1);
         if (isset($ids[$position])) {
             self::move_step_to($id, $position);
@@ -292,7 +365,7 @@ final class automations {
     }
 
     /**
-     * Put a step at a position in its automation's list.
+     * Put a step at a position in its branch (or the top level).
      *
      * @param int $id
      * @param int $position From 0; past the end means last.
@@ -301,7 +374,7 @@ final class automations {
         global $DB;
         $step = self::step($id);
         $ids = array_values(array_diff(
-            array_map(fn($s) => (int) $s->id, array_values(self::steps((int) $step->automationid))),
+            array_map('intval', array_keys(self::siblings((int) $step->automationid, (int) $step->parentid, $step->branch))),
             [$id]
         ));
         array_splice($ids, max(0, min($position, count($ids))), 0, [$id]);
@@ -311,7 +384,7 @@ final class automations {
     }
 
     /**
-     * The step after one, or null at the end.
+     * The step after one: the next in its branch, else the step after the one the branch belongs to; null at the end.
      *
      * @param stdClass $step
      * @return stdClass|null
@@ -320,14 +393,18 @@ final class automations {
         global $DB;
         $next = $DB->get_records_select(
             'local_leadademy_automation_step',
-            'automationid = ? AND (sortorder > ? OR (sortorder = ? AND id > ?))',
-            [$step->automationid, $step->sortorder, $step->sortorder, $step->id],
+            'automationid = ? AND parentid = ? AND branch = ? AND (sortorder > ? OR (sortorder = ? AND id > ?))',
+            [$step->automationid, $step->parentid, $step->branch, $step->sortorder, $step->sortorder, $step->id],
             'sortorder, id',
             '*',
             0,
             1
         );
-        return $next ? reset($next) : null;
+        if ($next) {
+            return reset($next);
+        }
+        $parent = $step->parentid ? self::step((int) $step->parentid, IGNORE_MISSING) : null;
+        return $parent ? self::next_step($parent) : null;
     }
 
     /**
@@ -337,7 +414,19 @@ final class automations {
      * @return stdClass|null
      */
     public static function first_step(int $automationid): ?stdClass {
-        $steps = self::steps($automationid);
+        $steps = self::siblings($automationid);
+        return $steps ? reset($steps) : null;
+    }
+
+    /**
+     * The first step in a branch of a step, or null when the branch is empty.
+     *
+     * @param stdClass $step
+     * @param string $branch
+     * @return stdClass|null
+     */
+    public static function first_in_branch(stdClass $step, string $branch): ?stdClass {
+        $steps = $branch === '' ? [] : self::siblings((int) $step->automationid, (int) $step->id, $branch);
         return $steps ? reset($steps) : null;
     }
 

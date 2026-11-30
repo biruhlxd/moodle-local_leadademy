@@ -323,7 +323,7 @@ final class engine {
                     'waitstart' => $run->waitstart, 'lasterror' => $run->lasterror, 'timemodified' => time()]);
                 return;
             }
-            $next = automations::next_step($step);
+            $next = automations::first_in_branch($step, $run->branchtaken) ?? automations::next_step($step);
             if (!$next) {
                 self::finish($run, self::RUN_DONE);
                 return;
@@ -342,7 +342,7 @@ final class engine {
      * Do one step.
      *
      * @param stdClass $step
-     * @param stdClass $run Its waitstart and lasterror may change.
+     * @param stdClass $run Its waitstart and lasterror may change; branchtaken is set to the branch to go into.
      * @param stdClass $contact
      * @param stdClass $automation
      * @return int 0 to go on to the next step, a time to wait until on this step, or EXIT.
@@ -350,6 +350,7 @@ final class engine {
     private static function run_step(stdClass $step, stdClass $run, stdClass $contact, stdClass $automation): int {
         $config = automations::config($step);
         $now = time();
+        $run->branchtaken = '';
         if ($step->type === 'wait') {
             if (!$run->waitstart) {
                 $run->waitstart = $now;
@@ -377,6 +378,9 @@ final class engine {
                 return self::send_email($config, $contact, $automation);
             }
             self::execute($step->type, $config, $contact, $automation);
+            if (automations::branches($step)) {
+                $run->branchtaken = automations::extra_action($step->type)->choose_branch($contact, $config);
+            }
         } catch (\Throwable $e) {
             $error = $e instanceof \moodle_exception ? $e->getMessage() : get_class($e) . ': ' . $e->getMessage();
             $run->lasterror = \core_text::substr($error, 0, 255);
@@ -768,9 +772,10 @@ final class engine {
         }
         $lines = [];
         $goal = automations::goal($automation);
-        foreach (automations::steps((int) $automation->id) as $step) {
+        for ($step = automations::first_step((int) $automation->id); $step; $step = $next) {
             $config = automations::config($step);
             $outcome = $str('dry_do');
+            $branch = '';
             if ($step->type === 'wait') {
                 if (($config['until'] ?? '') === 'date') {
                     $outcome = time() >= (int) ($config['date'] ?? 0) ? $str('dry_datepassed') : $str('dry_wait');
@@ -789,8 +794,16 @@ final class engine {
                 $outcome = $str('error_noaccount');
             } else if ($step->type === 'notifyowner' && !$contact->ownerid) {
                 $outcome = $str('error_noowner');
+            } else if ($branches = automations::branches($step)) {
+                try {
+                    $branch = automations::extra_action($step->type)->choose_branch($contact, $config);
+                    $outcome = $str('dry_branch', $branches[$branch] ?? '-');
+                } catch (\Throwable $e) {
+                    $outcome = s($e->getMessage());
+                }
             }
             $lines[] = [automations::step_label($step), $outcome];
+            $next = automations::first_in_branch($step, $branch) ?? automations::next_step($step);
         }
         if ($goal && self::matches($goal, $contact)) {
             $lines = [[$str('goal'), $str('dry_goalnow')]];

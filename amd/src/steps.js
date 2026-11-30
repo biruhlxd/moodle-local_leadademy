@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Drag the steps of an automation into a new order. The up and down links stay for keyboard use.
+ * Drag the steps of an automation into a new order within their branch. The up and down links stay for keyboard use.
  *
  * @module     local_leadademy/steps
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
@@ -49,7 +49,7 @@ export const init = () => {
             dragged = null;
         });
         row.addEventListener('dragover', (e) => {
-            if (!dragged || dragged === row) {
+            if (!dragged || dragged === row || dragged.dataset.group !== row.dataset.group) {
                 return;
             }
             e.preventDefault();
@@ -69,7 +69,10 @@ export const init = () => {
         const step = dragged;
         Ajax.call([{
             methodname: 'local_leadademy_move_step',
-            args: {stepid: parseInt(step.dataset.stepid), position: rows().indexOf(step)},
+            args: {
+                stepid: parseInt(step.dataset.stepid),
+                position: rows().filter((row) => row.dataset.group === step.dataset.group).indexOf(step),
+            },
         }])[0].then(() => {
             // Step numbers, counts and arrows follow the new order.
             window.location.reload();

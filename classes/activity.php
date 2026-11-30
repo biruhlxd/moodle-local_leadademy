@@ -45,7 +45,7 @@ final class activity {
      * Add an entry.
      *
      * @param int $contactid
-     * @param string $type One of TYPES.
+     * @param string $type One of TYPES, or "component:name" for an entry of another plugin.
      * @param array $data Values the entry's string uses.
      * @param int|null $userid Who did it; null for the current user.
      * @param int|null $time
@@ -99,10 +99,16 @@ final class activity {
             return get_string('activity_' . $entry->type, 'local_leadademy') . ': ' . ($data['text'] ?? '');
         }
         $sm = get_string_manager();
+        $a = (object) array_map('strval', array_filter($data, 'is_scalar'));
+        if (str_contains($entry->type, ':')) {
+            // Another plugin's entry, "component:name", with a string activity_<name> in that component.
+            [$component, $name] = explode(':', $entry->type, 2);
+            return $sm->string_exists('activity_' . $name, $component) ? get_string('activity_' . $name, $component, $a)
+                : $entry->type;
+        }
         if (!in_array($entry->type, self::TYPES, true) || !$sm->string_exists('activity_' . $entry->type, 'local_leadademy')) {
             return $entry->type;
         }
-        $a = (object) array_map('strval', array_filter($data, 'is_scalar'));
         return get_string('activity_' . $entry->type, 'local_leadademy', $a);
     }
 }

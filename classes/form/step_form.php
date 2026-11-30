@@ -70,7 +70,8 @@ class step_form extends \moodleform {
         $type = $this->_customdata['type'];
         $str = fn($id) => get_string($id, 'local_leadademy');
         // The automation id is not called id: steps keep what they act on in an element named id.
-        $hidden = ['automationid' => PARAM_INT, 'stepid' => PARAM_INT, 'type' => PARAM_ALPHANUMEXT, 'action' => PARAM_ALPHA];
+        $hidden = ['automationid' => PARAM_INT, 'stepid' => PARAM_INT, 'type' => PARAM_ALPHANUMEXT, 'action' => PARAM_ALPHA,
+            'parentid' => PARAM_INT, 'branch' => PARAM_ALPHANUM];
         foreach ($hidden as $name => $param) {
             $mform->addElement('hidden', $name);
             $mform->setType($name, $param);
@@ -312,8 +313,8 @@ class step_form extends \moodleform {
         $all = (array) $data;
         if ($keys === null) {
             // A step from another plugin keeps what its form sent.
-            unset($all['automationid'], $all['stepid'], $all['type'], $all['action'], $all['submitbutton']);
-            return $all;
+            $form = ['automationid', 'stepid', 'type', 'action', 'parentid', 'branch', 'submitbutton'];
+            return array_diff_key($all, array_flip($form));
         }
         $config = [];
         foreach ($keys as $key) {
