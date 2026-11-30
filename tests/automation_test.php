@@ -247,6 +247,29 @@ final class automation_test extends \advanced_testcase {
         );
     }
 
+    public function test_date_time_trigger(): void {
+        fields::save((object) ['objecttype' => fields::CONTACT, 'shortname' => 'renewal', 'name' => 'Renewal',
+            'datatype' => 'date']);
+        fields::save((object) ['objecttype' => fields::CONTACT, 'shortname' => 'city', 'name' => 'City', 'datatype' => 'text']);
+        $renewal = array_values(array_filter(fields::definitions(fields::CONTACT), fn($f) => $f->shortname === 'renewal'))[0];
+        $due = contacts::create(['email' => 'due@example.com']);
+        $later = contacts::create(['email' => 'later@example.com']);
+        $old = contacts::create(['email' => 'old@example.com']);
+        // Renewal in 7 days for $due, in 20 days for $later, years ago for $old; text in another field.
+        fields::save_values(fields::CONTACT, $due->id, ['renewal' => (string) (time() + 7 * DAYSECS - HOURSECS), 'city' => 'Oslo']);
+        fields::save_values(fields::CONTACT, $later->id, ['renewal' => (string) (time() + 20 * DAYSECS), 'city' => 'Rome']);
+        fields::save_values(fields::CONTACT, $old->id, ['renewal' => (string) (time() - 3 * 365 * DAYSECS)]);
+        // Seven days before the renewal date.
+        $automation = $this->automation(
+            'date',
+            [['addtag', ['id' => tags::id_for('renewsoon')]]],
+            ['triggerid' => $renewal->id, 'triggervalue' => -7]
+        );
+
+        $this->assertSame(1, engine::scan_time_triggers());
+        $this->assertEquals($due->id, $this->runs($automation->id)[0]->contactid);
+    }
+
     public function test_active_limit(): void {
         for ($i = 0; $i < automations::MAX_ACTIVE; $i++) {
             $this->automation('manual', []);

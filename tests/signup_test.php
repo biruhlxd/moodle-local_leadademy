@@ -73,8 +73,8 @@ final class signup_test extends \advanced_testcase {
         $this->assertSame(['city' => 'Oslo'], fields::values('contact', $contact->id));
         $this->assertSame(['2026', 'Webinar'], array_values(tags::for_contact($contact->id)));
         $this->assertSame(lists::PENDING, lists::for_contact($contact->id)[$listid]->status);
-        $this->assertTrue(consent::granted($contact->id));
-        $this->assertSame('I agree to emails.', consent::current($contact->id)->wording);
+        // Consent counts only once the person confirms.
+        $this->assertFalse(consent::granted($contact->id));
 
         $messages = $sink->get_messages();
         $this->assertCount(1, $messages);
@@ -82,9 +82,11 @@ final class signup_test extends \advanced_testcase {
         $link = tokens::url(tokens::CONFIRM, $contact->id)->out(false);
         $this->assertStringContainsString($link, quoted_printable_decode($messages[0]->body));
 
-        $this->assertSame(1, lists::confirm_pending($contact->id));
+        $this->assertTrue(signup_forms::confirm($contact->id));
         $this->assertSame(lists::SUBSCRIBED, lists::for_contact($contact->id)[$listid]->status);
-        $this->assertSame(0, lists::confirm_pending($contact->id));
+        $this->assertTrue(consent::granted($contact->id));
+        $this->assertSame('I agree to emails.', consent::current($contact->id)->wording);
+        $this->assertFalse(signup_forms::confirm($contact->id));
     }
 
     public function test_single_opt_in_and_known_contacts(): void {
@@ -94,16 +96,27 @@ final class signup_test extends \advanced_testcase {
         lists::unsubscribe($existing->id, $listid);
         $sink = $this->redirectEmails();
 
+        // A new address on a single opt-in form joins at once.
+        [$new, $sent] = signup_forms::submit($form, ['email' => 'lee@example.com', 'consent' => 1], '10.0.0.2');
+        $this->assertFalse($sent);
+        $this->assertSame(lists::SUBSCRIBED, lists::for_contact($new->id)[$listid]->status);
+        $this->assertTrue(consent::granted($new->id));
+
         [$contact, $sent] = signup_forms::submit($form, ['email' => 'kim@example.com', 'firstname' => 'Hacker',
             'city' => 'Rome', 'consent' => 1], '10.0.0.2');
-        $this->assertFalse($sent);
-        $this->assertCount(0, $sink->get_messages());
+        // A known address may be typed by anyone: the person is asked to confirm.
+        $this->assertTrue($sent);
+        $this->assertCount(1, $sink->get_messages());
         // A stranger cannot change details already there, but missing ones are filled in.
         $this->assertSame('Kim', $contact->firstname);
         $this->assertSame('customer', $contact->status);
         $this->assertSame(['city' => 'Rome'], fields::values('contact', $contact->id));
-        // Signing up again is asking to rejoin.
+        // They rejoin and agree only when they confirm.
+        $this->assertSame(lists::PENDING, lists::for_contact($contact->id)[$listid]->status);
+        $this->assertFalse(consent::granted($contact->id));
+        $this->assertTrue(signup_forms::confirm($contact->id));
         $this->assertSame(lists::SUBSCRIBED, lists::for_contact($contact->id)[$listid]->status);
+        $this->assertTrue(consent::granted($contact->id));
         $this->assertContains('formsubmitted', array_column(activity::for_contact($contact->id), 'type'));
     }
 

@@ -152,6 +152,8 @@ $string['condnotdesc'] = 'Not: {$a}';
 $string['condvalue'] = 'Value';
 $string['condvalue_help'] = 'Conditions marked [value] use the value box: a number of days, or the text a field must have.';
 $string['confirmalready'] = 'Your subscription is already confirmed. Thank you.';
+$string['confirmask'] = 'Confirm that {$a} wants to receive our emails.';
+$string['confirmbutton'] = 'Yes, confirm';
 $string['confirmdone'] = 'Thank you, your subscription is confirmed.';
 $string['confirmemail_body'] = 'Hello {$a->name},
 
@@ -321,7 +323,7 @@ $string['formask'] = 'Ask';
 $string['formcheckemail'] = 'We sent you an email: open the link in it to confirm.';
 $string['formemailalways'] = 'Always asked and required';
 $string['formembed'] = 'Or put it on any page of your website with this code:';
-$string['formembed_note'] = 'Some browsers block forms inside a page from another website. If people see an error, link to the form instead.';
+$string['formembed_note'] = 'Moodle lets other websites show its pages only when "Allow frame embedding" is on (Site administration > Security > HTTP security), and some browsers still block forms inside another website\'s page. If people see an error or a blank box, link to the form instead.';
 $string['formenabled'] = 'Form is open';
 $string['formfields'] = 'Fields';
 $string['formintro'] = 'Text above the form';

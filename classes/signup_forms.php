@@ -162,7 +162,8 @@ final class signup_forms {
      * Handle a filled-in form.
      *
      * A new email creates a contact; a known one fills in only what the contact is missing, so a stranger cannot change
-     * someone's details by typing their address.
+     * someone's details by typing their address. For a known address, and on double opt-in forms, consent and lists wait
+     * until the person confirms by email.
      *
      * @param stdClass $form
      * @param array $values email, the form's fields, consent (bool).
@@ -194,6 +195,8 @@ final class signup_forms {
         }
 
         $contact = contacts::get_by_email($values['email']);
+        // Anyone can type a known address: consent and lists of an existing contact wait for them to confirm by email.
+        $confirm = $form->doubleoptin || $contact;
         if ($contact) {
             $missing = array_filter($data, fn($value, $name) => (string) $contact->$name === '', ARRAY_FILTER_USE_BOTH);
             if (isset($asked['company']) && !$contact->companyid && trim($values['company'] ?? '') !== '') {
@@ -222,8 +225,13 @@ final class signup_forms {
         ]);
         activity::add($contact->id, 'formsubmitted', ['form' => format_string($form->name), 'formid' => (int) $form->id], 0);
 
+        $consentpending = false;
         if ($form->consenttext !== '' && !empty($values['consent'])) {
-            consent::record($contact->id, consent::GRANTED, 'form:' . $form->id, $form->consenttext);
+            if (!$confirm) {
+                consent::record($contact->id, consent::GRANTED, 'form:' . $form->id, $form->consenttext);
+            } else {
+                $consentpending = !consent::granted($contact->id);
+            }
         }
         foreach (array_filter(explode(';', $form->tags), fn($t) => trim($t) !== '') as $tag) {
             tags::add($contact->id, tags::id_for($tag));
@@ -234,13 +242,41 @@ final class signup_forms {
             if (!$DB->record_exists('local_leadademy_list', ['id' => $listid])) {
                 continue;
             }
-            if ($form->doubleoptin) {
+            if ($confirm) {
                 $pending = lists::add_pending($contact->id, $listid) || $pending;
             } else {
                 lists::subscribe($contact->id, $listid, true);
             }
         }
-        $sent = $pending && mail::send_confirmation($contact);
+        $sent = ($pending || $consentpending) && mail::send_confirmation($contact);
         return [$contact, $sent];
+    }
+
+    /**
+     * The person clicked the confirmation link: subscribe them to the lists they wait for and record their consent.
+     *
+     * Consent comes from their latest form submission when they ticked its consent box, else from confirming lists.
+     *
+     * @param int $contactid
+     * @return bool Whether anything was confirmed.
+     */
+    public static function confirm(int $contactid): bool {
+        global $DB;
+        $confirmed = lists::confirm_pending($contactid) > 0;
+        if (consent::granted($contactid)) {
+            return $confirmed;
+        }
+        $submissions = $DB->get_records('local_leadademy_form_submission', ['contactid' => $contactid], 'id DESC', '*', 0, 1);
+        $submission = reset($submissions);
+        $form = $submission ? self::get((int) $submission->formid, IGNORE_MISSING) : null;
+        $ticked = $submission && !empty(json_decode((string) $submission->data, true)['consent']);
+        if ($form && $ticked && $form->consenttext !== '') {
+            consent::record($contactid, consent::GRANTED, 'form:' . $form->id, $form->consenttext);
+            return true;
+        }
+        if ($confirmed) {
+            consent::record($contactid, consent::GRANTED, 'doubleoptin');
+        }
+        return $confirmed;
     }
 }

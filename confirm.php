@@ -25,16 +25,16 @@
 // phpcs:ignore moodle.Files.RequireLogin.Missing -- Signed link for people without an account.
 require('../../config.php');
 
-use local_leadademy\consent;
 use local_leadademy\contacts;
-use local_leadademy\lists;
+use local_leadademy\signup_forms;
 use local_leadademy\tokens;
 
 $contactid = required_param('c', PARAM_INT);
 $token = required_param('t', PARAM_ALPHANUM);
 
 $PAGE->set_context(context_system::instance());
-$PAGE->set_url(new moodle_url('/local/leadademy/confirm.php', ['c' => $contactid, 't' => $token]));
+$url = new moodle_url('/local/leadademy/confirm.php', ['c' => $contactid, 't' => $token]);
+$PAGE->set_url($url);
 $PAGE->set_pagelayout('login');
 $PAGE->set_title(get_string('confirmtitle', 'local_leadademy'));
 
@@ -44,11 +44,16 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('confirmtitle', 'local_leadademy'), 2);
 if (!$contact) {
     echo $OUTPUT->notification(get_string('linkinvalid', 'local_leadademy'), 'error', false);
+} else if (!data_submitted() || !confirm_sesskey()) {
+    // A button, not the link itself: mail scanners open links, and must not confirm for the person.
+    echo html_writer::tag('p', get_string('confirmask', 'local_leadademy', s($contact->email)));
+    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+    echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('confirmbutton', 'local_leadademy'),
+        'class' => 'btn btn-primary']);
+    echo html_writer::end_tag('form');
 } else {
-    $confirmed = lists::confirm_pending($contact->id);
-    if ($confirmed && !consent::granted($contact->id)) {
-        consent::record($contact->id, consent::GRANTED, 'doubleoptin');
-    }
+    $confirmed = signup_forms::confirm((int) $contact->id);
     echo html_writer::div(
         get_string($confirmed ? 'confirmdone' : 'confirmalready', 'local_leadademy'),
         'alert alert-success',

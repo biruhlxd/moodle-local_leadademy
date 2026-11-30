@@ -211,11 +211,16 @@ final class engine {
             $params['ttsince'] = $now - max(1, $days) * DAYSECS;
         } else if ($automation->triggertype === 'date') {
             // The day (date + offset) has come, within a short window so old dates do not all fire at once.
-            $value = $DB->sql_cast_char2int('fv.value');
+            // The CASE keeps the cast to rows of the date field: other fields hold text, and databases may test the
+            // conditions in any order.
+            $value = fn(string $param) => "CASE WHEN fv.fieldid = :$param THEN " . $DB->sql_cast_char2int('fv.value')
+                . ' ELSE 0 END';
             $where .= " AND EXISTS (SELECT 1 FROM {local_leadademy_fieldvalue} fv
                                      WHERE fv.objectid = c.id AND fv.fieldid = :ttfield
-                                       AND $value + :ttoffset <= :ttnow AND $value + :ttoffset2 > :ttfrom)";
-            $params += ['ttfield' => (int) $automation->triggerid, 'ttoffset' => $days * DAYSECS,
+                                       AND {$value('ttfield2')} + :ttoffset <= :ttnow
+                                       AND {$value('ttfield3')} + :ttoffset2 > :ttfrom)";
+            $fieldid = (int) $automation->triggerid;
+            $params += ['ttfield' => $fieldid, 'ttfield2' => $fieldid, 'ttfield3' => $fieldid, 'ttoffset' => $days * DAYSECS,
                 'ttoffset2' => $days * DAYSECS, 'ttnow' => $now, 'ttfrom' => $now - self::DATE_WINDOW * DAYSECS];
         } else {
             $where .= ' AND 1 = 0';

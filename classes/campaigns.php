@@ -296,15 +296,17 @@ final class campaigns {
             return;
         }
         [$sql, $params] = self::audience_sql($campaign);
+        // Values in the SELECT list are written in, not bound: PostgreSQL types bound values there as text.
+        $campaignid = (int) $id;
         $DB->execute(
             "INSERT INTO {local_leadademy_campaign_send} (campaignid, contactid, status, error, timesent, timeopened, opens,
                          timeclicked, clicks)
-             SELECT :campaignid, c.id, :queued, '', 0, 0, 0, 0, 0
+             SELECT $campaignid, c.id, 'queued', '', 0, 0, 0, 0, 0
                FROM {local_leadademy_contact} c
               WHERE $sql
                 AND NOT EXISTS (SELECT 1 FROM {local_leadademy_campaign_send} s
                                  WHERE s.campaignid = :campaignid2 AND s.contactid = c.id)",
-            $params + ['campaignid' => $id, 'campaignid2' => $id, 'queued' => 'queued']
+            $params + ['campaignid2' => $id]
         );
         $DB->update_record('local_leadademy_campaign', (object) ['id' => $id, 'status' => self::SENDING,
             'timestarted' => time()]);
