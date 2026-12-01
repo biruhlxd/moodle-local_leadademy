@@ -178,6 +178,13 @@ final class tasks {
         foreach ($rows as $task) {
             $byuser[$task->assigneeid][] = $task;
         }
+        // Lines from other plugins, such as meetings, also for users without tasks.
+        $hook = new \local_leadademy\hook\digest(usergetmidnight(time()), $endofday);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        $extra = $hook->get_lines();
+        foreach (array_keys($extra) as $userid) {
+            $byuser[$userid] ??= [];
+        }
         $sent = 0;
         $url = new \moodle_url('/local/leadademy/tasks.php');
         foreach ($byuser as $userid => $list) {
@@ -187,12 +194,17 @@ final class tasks {
                 $lines[] = '- ' . $task->title . ' · ' . userdate($task->duedate, get_string('strftimedatefullshort', 'langconfig'))
                     . $overdue;
             }
+            $more = $extra[$userid] ?? [];
+            usort($more, fn($a, $b) => $a[0] <=> $b[0]);
+            foreach ($more as [, $text]) {
+                $lines[] = '- ' . $text;
+            }
             $message = new \core\message\message();
             $message->component = 'local_leadademy';
             $message->name = 'taskdigest';
             $message->userfrom = \core_user::get_noreply_user();
             $message->userto = $userid;
-            $message->subject = get_string('digestsubject', 'local_leadademy', count($list));
+            $message->subject = get_string('digestsubject', 'local_leadademy', count($lines));
             $message->fullmessage = implode("\n", $lines) . "\n\n" . $url->out(false);
             $message->fullmessageformat = FORMAT_PLAIN;
             $message->fullmessagehtml = \html_writer::alist(array_map(fn($l) => s(substr($l, 2)), $lines))
