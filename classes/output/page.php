@@ -84,6 +84,9 @@ final class page {
                 );
             }
         }
+        $hook = new \local_leadademy\hook\tabs();
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        $tabs = array_merge($tabs, $hook->get_tabs());
         return $OUTPUT->header() . $OUTPUT->tabtree($tabs, $current);
     }
 

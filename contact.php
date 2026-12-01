@@ -233,6 +233,14 @@ if (has_capability('local/leadademy:managedeals', $context)) {
         'returnurl' => $url->out_as_local_url(false)]), get_string('addtask', 'local_leadademy'), 'get', ['class' => 'mb-3']);
 }
 
+// Sections from other plugins.
+$hook = new \local_leadademy\hook\contact_page($contact, $url);
+\core\di::get(\core\hook\manager::class)->dispatch($hook);
+foreach ($hook->get_sections() as [$heading, $html]) {
+    echo $OUTPUT->heading(s($heading), 3);
+    echo html_writer::div($html, 'mb-3');
+}
+
 // Automations.
 if (has_capability('local/leadademy:manageautomations', context_system::instance())) {
     echo $OUTPUT->heading(get_string('tab_automations', 'local_leadademy'), 3);
