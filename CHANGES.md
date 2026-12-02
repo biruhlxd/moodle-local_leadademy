@@ -1,6 +1,6 @@
 # Changes
 
-## 1.4.0 (unreleased)
+## 1.4.0 (2026-12-02)
 
 - For developers: other plugins can add sections to the contact page and lines to the daily email.
 - The daily email also goes to users with nothing but lines from other plugins; its subject counts every line.
