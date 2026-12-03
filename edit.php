@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\contacts;
 use local_leadademy\fields;
 use local_leadademy\form\contact_form;
@@ -42,6 +43,7 @@ page::setup(
     get_string($id ? 'editcontact' : 'addcontact', 'local_leadademy')
 );
 $contact = $id ? contacts::get($id) : null;
+access::require($contact);
 $returnurl = $id ? new moodle_url('/local/leadademy/contact.php', ['id' => $id]) : new moodle_url('/local/leadademy/index.php');
 $PAGE->navbar->add(get_string('tab_contacts', 'local_leadademy'), new moodle_url('/local/leadademy/index.php'));
 $PAGE->navbar->add(get_string($id ? 'editcontact' : 'addcontact', 'local_leadademy'));

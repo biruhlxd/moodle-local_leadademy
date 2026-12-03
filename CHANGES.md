@@ -1,5 +1,10 @@
 # Changes
 
+## 1.5.0 (unreleased)
+
+- For developers: other plugins can limit which contacts, deals and companies each user sees (hook record_access);
+  lists, the deals board, the dashboard, tasks, the CSV export and record pages follow it.
+
 ## 1.4.0 (2026-12-02)
 
 - For developers: other plugins can add sections to the contact page and lines to the daily email.

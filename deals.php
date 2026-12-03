@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\contacts;
 use local_leadademy\deals;
 use local_leadademy\output\page;
@@ -45,7 +46,9 @@ $str = fn($s, $a = null) => get_string($s, 'local_leadademy', $a);
 
 if ($action === 'move') {
     require_sesskey();
-    deals::move(required_param('id', PARAM_INT), required_param('stageid', PARAM_INT));
+    $moveid = required_param('id', PARAM_INT);
+    access::require(deals::get($moveid));
+    deals::move($moveid, required_param('stageid', PARAM_INT));
     redirect($url);
 }
 

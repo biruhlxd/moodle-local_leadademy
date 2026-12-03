@@ -291,6 +291,8 @@ final class contacts {
             $params['listid'] = (int) $filters['listid'];
             $params['subscribed'] = lists::SUBSCRIBED;
         }
+        [$where[], $accessparams] = access::sql('c');
+        $params += $accessparams;
         return [implode(' AND ', $where), $params];
     }
 }

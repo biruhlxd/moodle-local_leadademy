@@ -63,6 +63,9 @@ final class deals {
             $where .= ' AND d.ownerid = :ownerid';
             $params['ownerid'] = $ownerid;
         }
+        [$accesssql, $accessparams] = access::sql('d');
+        $where .= ' AND ' . $accesssql;
+        $params += $accessparams;
         return $DB->get_records_sql(
             "SELECT d.*, c.email, c.firstname, c.lastname, co.name AS companyname
                FROM {local_leadademy_deal} d
@@ -78,17 +81,19 @@ final class deals {
      * Deals of a contact, newest first.
      *
      * @param int $contactid
+     * @param bool $all Every deal, also those the current user does not see.
      * @return stdClass[]
      */
-    public static function for_contact(int $contactid): array {
+    public static function for_contact(int $contactid, bool $all = false): array {
         global $DB;
+        [$accesssql, $params] = $all ? ['1 = 1', []] : access::sql('d');
         return $DB->get_records_sql(
             "SELECT d.*, s.name AS stagename
                FROM {local_leadademy_deal} d
                JOIN {local_leadademy_stage} s ON s.id = d.stageid
-              WHERE d.contactid = ?
+              WHERE d.contactid = :contactid AND $accesssql
            ORDER BY d.id DESC",
-            [$contactid]
+            ['contactid' => $contactid] + $params
         );
     }
 

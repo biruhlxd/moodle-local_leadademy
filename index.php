@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\companies;
 use local_leadademy\contacts;
 use local_leadademy\fields;
@@ -109,7 +110,7 @@ if ($bulkaction !== '') {
         exit;
     }
     foreach ($ids as $id) {
-        if (!contacts::get($id, IGNORE_MISSING)) {
+        if (!access::can_see(contacts::get($id, IGNORE_MISSING))) {
             continue;
         }
         switch ($bulkaction) {

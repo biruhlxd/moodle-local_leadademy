@@ -250,7 +250,7 @@ class provider implements
                     'links' => $DB->get_fieldset_select('local_leadademy_click', 'url', 'sendid = ?', [$row->id])];
             }
             $dealrows = [];
-            foreach (deals::for_contact((int) $contact->id) as $row) {
+            foreach (deals::for_contact((int) $contact->id, true) as $row) {
                 $dealrows[] = ['name' => $row->name, 'stage' => $row->stagename, 'status' => $row->status,
                     'value' => $row->value . ' ' . $row->currency, 'created' => transform::datetime($row->timecreated)];
             }

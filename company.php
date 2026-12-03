@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\companies;
 use local_leadademy\contacts;
 use local_leadademy\fields;
@@ -43,6 +44,7 @@ page::setup(
     get_string('companies', 'local_leadademy')
 );
 $company = $id ? companies::get($id) : null;
+access::require($company);
 $listurl = new moodle_url('/local/leadademy/companies.php');
 $viewurl = new moodle_url('/local/leadademy/company.php', ['id' => $id]);
 $PAGE->navbar->add(get_string('tab_companies', 'local_leadademy'), $listurl);
