@@ -26,28 +26,30 @@ namespace local_leadademy\hook;
 #[\core\attribute\label('Lets other plugins add contact conditions to Leadademy segments, steps and goals')]
 #[\core\attribute\tags('user')]
 final class contact_conditions {
-    /** @var array[] Conditions by type: name, group, sql. */
+    /** @var array[] Conditions by type: name, group, sql, options. */
     private array $conditions = [];
 
     /**
      * Add a condition.
      *
      * @param string $type Letters, digits and underscores, unique across plugins, such as "local_example_paid".
-     * @param string $name Shown in the condition menus.
+     * @param string $name Shown in the condition menus; with options, a string with {$a} for the option's name.
      * @param string $group The menu group it is shown in.
-     * @param callable $sql function(string $value, string $prefix): array, returning [sql, params]. The SQL is about the
-     *     contact table, aliased c; parameter names start with $prefix. $value is what was typed in the value box.
+     * @param callable $sql function(string $value, string $prefix, string $id): array, returning [sql, params]. The SQL
+     *     is about the contact table, aliased c; parameter names start with $prefix. $value is what was typed in the value
+     *     box, $id the option chosen ('' without options).
+     * @param string[] $options Choices by id, such as campaigns, each shown as its own menu entry.
      */
-    public function add_condition(string $type, string $name, string $group, callable $sql): void {
+    public function add_condition(string $type, string $name, string $group, callable $sql, array $options = []): void {
         if (preg_match('/^\w+$/', $type)) {
-            $this->conditions[$type] ??= ['name' => $name, 'group' => $group, 'sql' => $sql];
+            $this->conditions[$type] ??= ['name' => $name, 'group' => $group, 'sql' => $sql, 'options' => $options];
         }
     }
 
     /**
      * The conditions added so far.
      *
-     * @return array[] By type: name, group, sql.
+     * @return array[] By type: name, group, sql, options.
      */
     public function get_conditions(): array {
         return $this->conditions;
