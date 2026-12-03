@@ -149,13 +149,15 @@ final class segments {
      * The WHERE fragment of a segment, on contacts as c.
      *
      * @param stdClass $segment
+     * @param string $prefix Prefix for parameter names, when the segment is part of another query.
      * @return array [sql, params]
      */
-    public static function sql(stdClass $segment): array {
+    public static function sql(stdClass $segment, string $prefix = ''): array {
         $parts = [];
         $params = [];
+        $outer = $prefix;
         foreach (self::conditions($segment) as $i => $condition) {
-            $prefix = 'sg' . $segment->id . 'c' . $i;
+            $prefix = $outer . 'sg' . $segment->id . 'c' . $i;
             [$sql, $p] = self::condition_sql($condition, $prefix);
             $parts[] = !empty($condition['not']) ? "NOT ($sql)" : "($sql)";
             $params += $p;
@@ -221,7 +223,7 @@ final class segments {
             default:
                 $extra = self::extra_conditions()[$condition['type']] ?? null;
                 if ($extra) {
-                    return ($extra['sql'])($value, $prefix);
+                    return ($extra['sql'])($value, $prefix, (string) $id);
                 }
                 // An unknown condition (such as from a removed plugin) matches nobody.
                 return ['1 = 0', []];
@@ -272,7 +274,12 @@ final class segments {
         }
         $menu[$str('cond_group_moodle')] = $moodle;
         foreach (self::extra_conditions() as $type => $condition) {
-            $menu[$condition['group']][$type . ':'] = $condition['name'];
+            if (!$condition['options']) {
+                $menu[$condition['group']][$type . ':'] = $condition['name'];
+            }
+            foreach ($condition['options'] as $id => $label) {
+                $menu[$condition['group']][$type . ':' . $id] = str_replace('{$a}', $label, $condition['name']);
+            }
         }
         return $menu;
     }

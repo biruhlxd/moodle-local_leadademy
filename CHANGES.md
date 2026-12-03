@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.0 (unreleased)
+
+- For developers: a contact condition added through the hook contact_conditions can offer choices (such as
+  campaigns or forms), each shown as its own menu entry; segments::sql() takes a parameter prefix so a segment can be
+  part of another query.
+
 ## 1.5.0 (2026-12-03)
 
 - For developers: other plugins can limit which contacts, deals and companies each user sees (hook record_access);

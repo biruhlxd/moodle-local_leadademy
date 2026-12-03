@@ -88,6 +88,12 @@ final class hooks_test extends \advanced_testcase {
                 global $DB;
                 return [$DB->sql_like('c.email', ':' . $prefix . 'e'), [$prefix . 'e' => '%' . $DB->sql_like_escape($value) . '%']];
             });
+            $domain = function (string $value, string $prefix, string $id): array {
+                global $DB;
+                return [$DB->sql_like('c.email', ':' . $prefix . 'd'), [$prefix . 'd' => '%@' . $id]];
+            };
+            $options = ['example.com' => 'Example', 'school.example' => 'School'];
+            $hook->add_condition('local_test_domain', 'Email at {$a}', 'Test', $domain, $options);
         });
     }
 
@@ -142,6 +148,15 @@ final class hooks_test extends \advanced_testcase {
             'conditions' => [['type' => 'local_test_email', 'id' => '', 'not' => 0, 'value' => 'school']]]));
         $this->assertSame(1, segments::count($segment));
         $this->assertSame('Email contains (x)', automations::describe_condition(['cond' => 'local_test_email:', 'value' => 'x']));
+
+        // A condition with options: one menu entry per option, and the chosen id reaches the SQL.
+        $this->assertSame('Email at School', segments::condition_menu()['Test']['local_test_domain:school.example']);
+        $this->assertArrayNotHasKey('local_test_domain:', segments::condition_menu()['Test']);
+        $segment = segments::get(segments::save((object) ['name' => 'Example', 'matchtype' => 'all',
+            'conditions' => [['type' => 'local_test_domain', 'id' => 'example.com', 'not' => 0, 'value' => '']]]));
+        $this->assertSame(1, segments::count($segment));
+        [$sql] = segments::sql($segment, 'outer');
+        $this->assertStringContainsString(':outersg' . $segment->id . 'c0d', $sql);
     }
 
     public function test_component_timeline_entry(): void {
