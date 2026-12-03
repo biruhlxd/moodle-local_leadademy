@@ -119,12 +119,16 @@ if ($cancampaigns) {
 }
 
 if ($candeals) {
-    $open = $DB->get_record_sql("SELECT COUNT(1) AS count, COALESCE(SUM(d.value), 0) AS value
-                                   FROM {local_leadademy_deal} d WHERE d.status = :status AND $seed",
-        ['status' => deals::OPEN] + $seedparams);
-    $won = $DB->get_record_sql("SELECT COUNT(1) AS count, COALESCE(SUM(d.value), 0) AS value
-                                  FROM {local_leadademy_deal} d WHERE d.status = :status AND d.timeclosed >= :since AND $seed",
-        ['status' => 'won', 'since' => $since] + $seedparams);
+    $open = $DB->get_record_sql(
+        "SELECT COUNT(1) AS count, COALESCE(SUM(d.value), 0) AS value
+           FROM {local_leadademy_deal} d WHERE d.status = :status AND $seed",
+        ['status' => deals::OPEN] + $seedparams
+    );
+    $won = $DB->get_record_sql(
+        "SELECT COUNT(1) AS count, COALESCE(SUM(d.value), 0) AS value
+           FROM {local_leadademy_deal} d WHERE d.status = :status AND d.timeclosed >= :since AND $seed",
+        ['status' => 'won', 'since' => $since] + $seedparams
+    );
     $tiles[] = local_leadademy_tile(
         $str('dash_opendeals'),
         (string) $open->count,
