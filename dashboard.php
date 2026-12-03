@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\campaigns;
 use local_leadademy\consent;
 use local_leadademy\deals;
@@ -58,8 +59,16 @@ function local_leadademy_tile(string $label, string $value, string $note = '', ?
 $percent = fn(int $part, int $whole) => $whole ? round(100 * $part / $whole) . '%' : '-';
 $tiles = [];
 
-$contacts = $DB->count_records_select('local_leadademy_contact', 'status <> ?', ['archived']);
-$newcontacts = $DB->count_records_select('local_leadademy_contact', 'timecreated >= ?', [$since]);
+[$seec, $seecparams] = access::sql('c');
+[$seed, $seedparams] = access::sql('d');
+$contacts = $DB->count_records_sql(
+    "SELECT COUNT(1) FROM {local_leadademy_contact} c WHERE c.status <> :archived AND $seec",
+    ['archived' => 'archived'] + $seecparams
+);
+$newcontacts = $DB->count_records_sql(
+    "SELECT COUNT(1) FROM {local_leadademy_contact} c WHERE c.timecreated >= :since AND $seec",
+    ['since' => $since] + $seecparams
+);
 $tiles[] = local_leadademy_tile(
     $str('dash_contacts'),
     (string) $contacts,
@@ -110,10 +119,16 @@ if ($cancampaigns) {
 }
 
 if ($candeals) {
-    $open = $DB->get_record_sql('SELECT COUNT(1) AS count, COALESCE(SUM(value), 0) AS value
-                                   FROM {local_leadademy_deal} WHERE status = ?', [deals::OPEN]);
-    $won = $DB->get_record_sql('SELECT COUNT(1) AS count, COALESCE(SUM(value), 0) AS value
-                                  FROM {local_leadademy_deal} WHERE status = ? AND timeclosed >= ?', ['won', $since]);
+    $open = $DB->get_record_sql(
+        "SELECT COUNT(1) AS count, COALESCE(SUM(d.value), 0) AS value
+           FROM {local_leadademy_deal} d WHERE d.status = :status AND $seed",
+        ['status' => deals::OPEN] + $seedparams
+    );
+    $won = $DB->get_record_sql(
+        "SELECT COUNT(1) AS count, COALESCE(SUM(d.value), 0) AS value
+           FROM {local_leadademy_deal} d WHERE d.status = :status AND d.timeclosed >= :since AND $seed",
+        ['status' => 'won', 'since' => $since] + $seedparams
+    );
     $tiles[] = local_leadademy_tile(
         $str('dash_opendeals'),
         (string) $open->count,
@@ -175,12 +190,11 @@ if ($cancampaigns) {
 if ($candeals) {
     echo html_writer::start_div('col-lg-6 mb-3');
     echo $OUTPUT->heading($str('dash_closingsoon'), 3);
-    $soon = $DB->get_records_select(
-        'local_leadademy_deal',
-        'status = ? AND expectedclose > 0',
-        [deals::OPEN],
-        'expectedclose',
-        '*',
+    $soon = $DB->get_records_sql(
+        "SELECT d.* FROM {local_leadademy_deal} d
+          WHERE d.status = :status AND d.expectedclose > 0 AND $seed
+       ORDER BY d.expectedclose",
+        ['status' => deals::OPEN] + $seedparams,
         0,
         5
     );

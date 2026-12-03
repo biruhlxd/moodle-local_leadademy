@@ -33,6 +33,7 @@ use stdClass;
 #[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(access::class)]
 final class hooks_test extends \advanced_testcase {
     /** @var stdClass[] Messages sent through the test transport. */
     public static array $sent = [];
@@ -42,6 +43,7 @@ final class hooks_test extends \advanced_testcase {
         $this->resetAfterTest();
         set_config('autosync', 0, 'local_leadademy');
         self::$sent = [];
+        access::reset();
     }
 
     /**
@@ -197,5 +199,54 @@ final class hooks_test extends \advanced_testcase {
         // A transport whose plugin is gone stops sending instead of falling back.
         set_config('transport', 'local_gone:api', 'local_leadademy');
         $this->assertSame('setuptransport', mailer::missing_setting());
+    }
+
+    public function test_record_access(): void {
+        $me = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $this->setUser($me);
+        $mine = contacts::create(['email' => 'mine@example.com', 'ownerid' => $me->id]);
+        $theirs = contacts::create(['email' => 'theirs@example.com', 'ownerid' => $other->id]);
+        $shared = contacts::create(['email' => 'shared@example.com', 'ownerid' => 0]);
+        $pipelines = pipelines::all();
+        $stage = array_values(pipelines::stages((int) reset($pipelines)->id))[0];
+        foreach ([$mine, $theirs] as $contact) {
+            deals::save((object) ['name' => $contact->email, 'stageid' => $stage->id, 'contactid' => $contact->id,
+                'ownerid' => $contact->ownerid]);
+        }
+        companies::save((object) ['name' => 'Ours', 'ownerid' => $me->id]);
+        companies::save((object) ['name' => 'Theirs', 'ownerid' => $other->id]);
+        tasks::save((object) ['title' => 'Call them', 'contactid' => $theirs->id, 'assigneeid' => $other->id]);
+        tasks::save((object) ['title' => 'Mine about them', 'contactid' => $theirs->id, 'assigneeid' => $me->id]);
+
+        // Without a limit everything shows.
+        access::reset();
+        $this->assertNull(access::owners());
+        $this->assertSame(3, contacts::search([])[1]);
+
+        $this->redirectHook(hook\record_access::class, function (hook\record_access $hook) use ($me): void {
+            if ($hook->userid == $me->id) {
+                $hook->set_owners([$me->id]);
+            }
+        });
+        access::reset();
+        $this->assertSame([(int) $me->id], access::owners());
+        $this->assertNull(access::owners((int) $other->id));
+        [$records, $total] = contacts::search([]);
+        $this->assertSame(2, $total);
+        $this->assertEqualsCanonicalizing([$mine->id, $shared->id], array_keys($records));
+        $this->assertTrue(access::can_see($mine));
+        $this->assertTrue(access::can_see($shared));
+        $this->assertFalse(access::can_see($theirs));
+        $this->assertFalse(access::can_see(null));
+        $this->assertCount(1, deals::for_pipeline((int) $stage->pipelineid));
+        $this->assertCount(0, deals::for_contact((int) $theirs->id));
+        $this->assertCount(1, deals::for_contact((int) $theirs->id, true));
+        $this->assertSame(['Ours'], array_column(companies::all(), 'name'));
+        $this->assertCount(2, companies::menu());
+        $this->assertSame(['Mine about them'], array_column(tasks::search(['show' => 'all']), 'title'));
+
+        $this->expectException(\moodle_exception::class);
+        access::require($theirs);
     }
 }

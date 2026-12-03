@@ -512,6 +512,7 @@ $string['privacy:metadata:timecreated'] = 'When it was added.';
 $string['probability'] = 'Probability';
 $string['profilefield'] = 'Profile field';
 $string['recipientsnow'] = 'Would go to now';
+$string['recordhidden'] = 'You do not have access to this record.';
 $string['redirecturl'] = 'Go to this page after sending';
 $string['redirecturl_help'] = 'Leave empty to show the thank-you text. Not used when the form is embedded in another page.';
 $string['reentry'] = 'Can enter again';

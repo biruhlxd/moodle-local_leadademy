@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\automations;
 use local_leadademy\contacts;
 use local_leadademy\deals;
@@ -49,6 +50,7 @@ $str = fn($s, $a = null) => get_string($s, 'local_leadademy', $a);
 $dealsurl = new moodle_url('/local/leadademy/deals.php');
 $PAGE->navbar->add(get_string('tab_deals', 'local_leadademy'), $dealsurl);
 $deal = $id ? deals::get($id) : null;
+access::require($deal ?? ($contactid ? contacts::get($contactid) : null));
 $url = new moodle_url('/local/leadademy/deal.php', ['id' => $id]);
 
 if ($action === 'edit') {

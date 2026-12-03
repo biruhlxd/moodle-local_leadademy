@@ -26,6 +26,7 @@ require('../../config.php');
 
 require_login(null, false);
 
+use local_leadademy\access;
 use local_leadademy\activity;
 use local_leadademy\consent;
 use local_leadademy\contacts;
@@ -42,6 +43,7 @@ $action = optional_param('action', '', PARAM_ALPHA);
 
 page::setup('contact', 'view', ['id' => $id]);
 $contact = contacts::get($id);
+access::require($contact);
 $context = context_system::instance();
 $canmanage = has_capability('local/leadademy:managecontacts', $context);
 $url = new moodle_url('/local/leadademy/contact.php', ['id' => $id]);

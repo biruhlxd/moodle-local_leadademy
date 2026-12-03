@@ -45,11 +45,11 @@ final class companies {
      */
     public static function all(string $q = ''): array {
         global $DB;
-        $where = '';
-        $params = [];
+        [$accesssql, $params] = access::sql('co');
+        $where = "WHERE $accesssql";
         if (trim($q) !== '') {
-            $where = 'WHERE ' . $DB->sql_like('co.name', ':q1', false) . ' OR ' . $DB->sql_like('co.domain', ':q2', false);
-            $params = ['q1' => '%' . $DB->sql_like_escape(trim($q)) . '%', 'q2' => '%' . $DB->sql_like_escape(trim($q)) . '%'];
+            $where .= ' AND (' . $DB->sql_like('co.name', ':q1', false) . ' OR ' . $DB->sql_like('co.domain', ':q2', false) . ')';
+            $params += ['q1' => '%' . $DB->sql_like_escape(trim($q)) . '%', 'q2' => '%' . $DB->sql_like_escape(trim($q)) . '%'];
         }
         return $DB->get_records_sql(
             "SELECT co.id, co.name, co.domain, co.ownerid, COUNT(c.id) AS contacts

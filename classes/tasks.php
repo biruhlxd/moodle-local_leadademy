@@ -62,9 +62,11 @@ final class tasks {
      * @return stdClass[]
      */
     public static function search(array $filters, int $limit = 200): array {
-        global $DB;
-        $where = ['1 = 1'];
-        $params = [];
+        global $DB, $USER;
+        // Tasks about contacts the user does not see are left out, unless they are the user's own.
+        [$accesssql, $params] = access::sql('c');
+        $where = ["(c.id IS NULL OR t.assigneeid = :accessme OR $accesssql)"];
+        $params['accessme'] = $USER->id;
         foreach (['assigneeid', 'contactid', 'dealid'] as $field) {
             if (!empty($filters[$field])) {
                 $where[] = "t.$field = :$field";
