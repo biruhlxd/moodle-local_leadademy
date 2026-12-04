@@ -31,6 +31,46 @@ final class signup_forms {
     /** @var int Most submissions from one IP address per hour. */
     public const RATE_LIMIT = 20;
 
+    /** @var signup\extension[]|null Extensions other plugins added, for this request. */
+    private static ?array $extensions = null;
+
+    /**
+     * Extensions other plugins added to signup forms.
+     *
+     * @return signup\extension[] By name.
+     */
+    public static function extensions(): array {
+        if (self::$extensions === null || PHPUNIT_TEST) {
+            $hook = new hook\form_extensions();
+            \core\di::get(\core\hook\manager::class)->dispatch($hook);
+            self::$extensions = $hook->get_extensions();
+        }
+        return self::$extensions;
+    }
+
+    /**
+     * Options of the extensions from submitted settings: fields "{name}_{setting}" become [name][setting].
+     *
+     * @param stdClass $data
+     * @param string $current The options stored so far (JSON).
+     * @return string|null JSON, or null when there are none.
+     */
+    private static function options_from(stdClass $data, string $current): ?string {
+        $options = (array) json_decode($current, true);
+        foreach (self::extensions() as $name => $extension) {
+            if (isset($data->options[$name])) {
+                $options[$name] = (array) $data->options[$name];
+                continue;
+            }
+            foreach ((array) $data as $field => $value) {
+                if (str_starts_with($field, $name . '_')) {
+                    $options[$name][substr($field, strlen($name) + 1)] = $value;
+                }
+            }
+        }
+        return $options ? json_encode($options) : null;
+    }
+
     /**
      * A form by id.
      *
@@ -83,7 +123,7 @@ final class signup_forms {
      * Create or change a form.
      *
      * @param stdClass $data From the edit form: id, name, intro, ask_<field>, require_<field>, listids, tags,
-     *     doubleoptin, consenttext, thankyou, redirecturl, enabled.
+     *     doubleoptin, consenttext, thankyou, redirecturl, enabled, and settings of extensions.
      * @return int The form id.
      */
     public static function save(stdClass $data): int {
@@ -109,9 +149,12 @@ final class signup_forms {
         ];
         if (!empty($data->id)) {
             $record->id = $data->id;
+            $current = (string) $DB->get_field('local_leadademy_form', 'options', ['id' => $data->id]);
+            $record->options = self::options_from($data, $current);
             $DB->update_record('local_leadademy_form', $record);
             return (int) $data->id;
         }
+        $record->options = self::options_from($data, '');
         $record->timecreated = $record->timemodified;
         return $DB->insert_record('local_leadademy_form', $record);
     }
@@ -172,6 +215,9 @@ final class signup_forms {
      */
     public static function submit(stdClass $form, array $values, string $ip): array {
         global $DB;
+        foreach (self::extensions() as $extension) {
+            $values = $extension->values($form, $values);
+        }
         $asked = self::fields($form);
         $definitions = [];
         foreach (fields::definitions(fields::CONTACT) as $field) {

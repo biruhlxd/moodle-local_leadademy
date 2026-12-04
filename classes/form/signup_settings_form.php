@@ -81,7 +81,32 @@ class signup_settings_form extends \moodleform {
         $mform->setType('redirecturl', PARAM_URL);
         $mform->addHelpButton('redirecturl', 'redirecturl', 'local_leadademy');
 
+        $form = !empty($this->_customdata['id']) ? signup_forms::get((int) $this->_customdata['id']) : null;
+        foreach (signup_forms::extensions() as $extension) {
+            $extension->settings_definition($mform, $form);
+            if ($form) {
+                foreach ($extension->options($form) as $setting => $value) {
+                    $mform->setDefault($extension->get_name() . '_' . $setting, $value);
+                }
+            }
+        }
+
         $this->add_action_buttons();
+    }
+
+    /**
+     * Checks of the extensions.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array
+     */
+    public function validation($data, $files): array {
+        $errors = parent::validation($data, $files);
+        foreach (signup_forms::extensions() as $extension) {
+            $errors += $extension->settings_validation($data);
+        }
+        return $errors;
     }
 
     /**
