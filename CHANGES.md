@@ -5,6 +5,8 @@
 - For developers: a contact condition added through the hook contact_conditions can offer choices (such as
   campaigns or forms), each shown as its own menu entry; segments::sql() takes a parameter prefix so a segment can be
   part of another query.
+- For developers: other plugins can extend signup forms (hook form_extensions): settings stored in the form's
+  options, elements and checks of the public form, fields required only some of the time, and the values kept.
 
 ## 1.5.0 (2026-12-03)
 

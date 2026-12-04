@@ -37,7 +37,7 @@ page::setup('forms', 'managecontacts', array_filter(['action' => $action, 'id' =
 $url = new moodle_url('/local/leadademy/forms.php');
 
 if ($action === 'edit') {
-    $mform = new signup_settings_form($PAGE->url);
+    $mform = new signup_settings_form($PAGE->url, ['id' => $id]);
     if ($id) {
         $mform->set_form(signup_forms::get($id));
     }

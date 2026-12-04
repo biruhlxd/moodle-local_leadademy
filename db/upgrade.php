@@ -126,5 +126,15 @@ function xmldb_local_leadademy_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026120100, 'local', 'leadademy');
     }
 
+    if ($oldversion < 2026120401) {
+        // Settings other plugins add to signup forms.
+        $table = new xmldb_table('local_leadademy_form');
+        $field = new xmldb_field('options', XMLDB_TYPE_TEXT, null, null, null, null, null, 'enabled');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120401, 'local', 'leadademy');
+    }
+
     return true;
 }

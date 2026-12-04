@@ -69,9 +69,12 @@ class public_signup_form extends \moodleform {
                     'autocomplete' => $autocomplete[$name] ?? 'off']);
                 $mform->setType($name, PARAM_TEXT);
             }
-            if ($required && (!$field || $field->datatype !== 'checkbox')) {
+            if ($required && (!$field || $field->datatype !== 'checkbox') && !$this->optional($form, $name)) {
                 $mform->addRule($name, null, 'required', null, 'client');
             }
+        }
+        foreach (signup_forms::extensions() as $extension) {
+            $extension->definition($mform, $form);
         }
 
         // Bots fill in every field; people never see this one.
@@ -100,9 +103,29 @@ class public_signup_form extends \moodleform {
         if (!validate_email($data['email'])) {
             $errors['email'] = get_string('invalidemail');
         }
-        if ($this->_customdata['form']->consenttext !== '' && empty($data['consent'])) {
+        $form = $this->_customdata['form'];
+        if ($form->consenttext !== '' && empty($data['consent'])) {
             $errors['consent'] = get_string('required');
         }
+        foreach (signup_forms::extensions() as $extension) {
+            $errors += $extension->validation($form, $data);
+        }
         return $errors;
+    }
+
+    /**
+     * Whether an extension makes a required field required only some of the time.
+     *
+     * @param \stdClass $form
+     * @param string $name
+     * @return bool
+     */
+    private function optional(\stdClass $form, string $name): bool {
+        foreach (signup_forms::extensions() as $extension) {
+            if ($extension->optional($form, $name)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
