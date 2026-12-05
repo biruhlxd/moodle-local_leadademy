@@ -142,8 +142,6 @@ final class sync {
                FROM {user} u
           LEFT JOIN {local_leadademy_contact} c ON c.userid = u.id
               WHERE c.id IS NULL AND u.deleted = 0 AND u.id <> :guest AND u.email <> '' AND u.id > :afterid
-                AND NOT EXISTS (SELECT 1 FROM {local_leadademy_contact} c2
-                                 WHERE c2.email = LOWER(u.email) AND c2.userid <> 0)
            ORDER BY u.id",
             ['guest' => $CFG->siteguest, 'afterid' => $afterid],
             0,
