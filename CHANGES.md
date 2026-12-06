@@ -1,13 +1,16 @@
 # Changes
 
-## 1.6.2 (unreleased)
+## 1.6.2 (2026-12-06)
 
 - A won deal no longer adds a manual enrolment for courses the contact is already enrolled in (for example after
   paying for the course).
-- Steps added by other plugins (such as Leadademy Pro's branch, webhook and text message steps) can be added from
-  the "Add a step" menu again; their type was cut at the colon.
+- Steps added by other plugins can be added from the "Add a step" menu again; their type was cut at the colon.
 
-## 1.6.0 (unreleased)
+## 1.6.1 (2026-12-05)
+
+- Moodle user sync no longer fails on MySQL sites whose tables use different collations.
+
+## 1.6.0 (2026-12-05)
 
 - For developers: a contact condition added through the hook contact_conditions can offer choices (such as
   campaigns or forms), each shown as its own menu entry; segments::sql() takes a parameter prefix so a segment can be
