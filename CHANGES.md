@@ -1,5 +1,12 @@
 # Changes
 
+## 1.6.2 (unreleased)
+
+- A won deal no longer adds a manual enrolment for courses the contact is already enrolled in (for example after
+  paying for the course).
+- Steps added by other plugins (such as Leadademy Pro's branch, webhook and text message steps) can be added from
+  the "Add a step" menu again; their type was cut at the colon.
+
 ## 1.6.0 (unreleased)
 
 - For developers: a contact condition added through the hook contact_conditions can offer choices (such as

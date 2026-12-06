@@ -70,7 +70,7 @@ class step_form extends \moodleform {
         $type = $this->_customdata['type'];
         $str = fn($id) => get_string($id, 'local_leadademy');
         // The automation id is not called id: steps keep what they act on in an element named id.
-        $hidden = ['automationid' => PARAM_INT, 'stepid' => PARAM_INT, 'type' => PARAM_ALPHANUMEXT, 'action' => PARAM_ALPHA,
+        $hidden = ['automationid' => PARAM_INT, 'stepid' => PARAM_INT, 'type' => PARAM_RAW_TRIMMED, 'action' => PARAM_ALPHA,
             'parentid' => PARAM_INT, 'branch' => PARAM_ALPHANUM];
         foreach ($hidden as $name => $param) {
             $mform->addElement('hidden', $name);
