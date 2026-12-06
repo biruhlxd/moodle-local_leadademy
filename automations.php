@@ -75,7 +75,7 @@ if ($action === 'step') {
     $automation = automations::get($id);
     $stepid = optional_param('stepid', 0, PARAM_INT);
     $step = $stepid ? automations::step($stepid) : null;
-    $type = $step ? $step->type : required_param('type', PARAM_ALPHANUMEXT);
+    $type = $step ? $step->type : required_param('type', PARAM_RAW_TRIMMED);
     if (!isset(automations::step_menu()[$type])) {
         throw new moodle_exception('error_unknownstep', 'local_leadademy', '', s($type));
     }

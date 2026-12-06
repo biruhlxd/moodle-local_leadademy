@@ -98,6 +98,12 @@ final class deal_test extends \advanced_testcase {
         deals::move($id, (int) $this->stages[1]->id);
         $this->assertSame(deals::OPEN, deals::get($id)->status);
         $this->assertSame(0, (int) deals::get($id)->timeclosed);
+
+        // Winning again while enrolled adds no second enrolment.
+        $DB->delete_records('user_enrolments', ['userid' => $user->id]);
+        $this->getDataGenerator()->enrol_user($user->id, $course->id, null, 'self');
+        deals::close($id, pipelines::WON);
+        $this->assertSame(1, $DB->count_records('user_enrolments', ['userid' => $user->id]));
     }
 
     public function test_tasks_and_digest(): void {

@@ -232,6 +232,10 @@ final class deals {
         }
         $plugin = enrol_get_plugin('manual');
         foreach (self::courseids((int) $deal->id) as $courseid) {
+            if (is_enrolled(\context_course::instance($courseid), (int) $contact->userid)) {
+                // Already in, such as after paying for the course.
+                continue;
+            }
             $instance = $DB->get_record(
                 'enrol',
                 ['courseid' => $courseid, 'enrol' => 'manual', 'status' => ENROL_INSTANCE_ENABLED],
