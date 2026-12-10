@@ -197,11 +197,11 @@ final class page {
      */
     public static function details(array $details): array {
         foreach ($details as &$detail) {
-            $detail += ['text' => '', 'url' => '', 'links' => [], 'html' => ''];
+            $detail += ['text' => '', 'url' => '', 'links' => [], 'html' => '', 'badges' => []];
             if (!empty($detail['links'])) {
                 $detail['links'][count($detail['links']) - 1]['last'] = true;
             }
-            $detail['empty'] = ($detail['text'] ?? '') === '' && empty($detail['links']) && ($detail['html'] ?? '') === '';
+            $detail['empty'] = $detail['text'] === '' && !$detail['links'] && $detail['html'] === '' && !$detail['badges'];
         }
         return array_values($details);
     }

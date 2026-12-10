@@ -31,3 +31,7 @@
     height: 600px;
     background: #f4f4f5;
 }
+
+.path-local-leadademy .local-leadademy-note {
+    white-space: pre-line;
+}

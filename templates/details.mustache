@@ -22,7 +22,7 @@
     Context variables required for this template:
     * details - Each with label (a string or formatted name) and a value: text (plain) or html (formatted, from
       format_string() or fields::display()), with url for a link; or links, each with url and html. A value left empty
-      shows a dash.
+      shows a dash. Or badges: formatted names. With narrow set by the outer template, the labels get a wider column.
 
     Example context (json):
     {
@@ -36,11 +36,12 @@
 }}
 <dl class="row">
     {{#details}}
-    <dt class="col-sm-3">{{{label}}}</dt>
-    <dd class="col-sm-9">{{!
+    <dt class="{{#narrow}}col-sm-4{{/narrow}}{{^narrow}}col-sm-3{{/narrow}}">{{{label}}}</dt>
+    <dd class="{{#narrow}}col-sm-8{{/narrow}}{{^narrow}}col-sm-9{{/narrow}}">{{!
         }}{{#url}}<a href="{{url}}">{{text}}{{{html}}}</a>{{/url}}{{!
         }}{{^url}}{{text}}{{{html}}}{{/url}}{{!
         }}{{#links}}<a href="{{url}}">{{{html}}}</a>{{^last}}, {{/last}}{{/links}}{{!
+        }}{{#badges}}<span class="badge bg-secondary badge-secondary">{{{.}}}</span> {{/badges}}{{!
         }}{{#empty}}-{{/empty}}</dd>
     {{/details}}
 </dl>
