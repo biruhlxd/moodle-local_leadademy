@@ -26,3 +26,8 @@
 .path-local-leadademy .local-leadademy-cards {
     min-height: 3rem;
 }
+
+.path-local-leadademy .local-leadademy-preview {
+    height: 600px;
+    background: #f4f4f5;
+}

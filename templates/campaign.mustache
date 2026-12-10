@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/campaign
+
+    One campaign: details, actions, test email and schedule while it can change, results once sent, and a preview.
+
+    Context variables required for this template:
+    * heading - The campaign's name (formatted).
+    * notice - HTML of the notification about a missing mail setting.
+    * details - See local_leadademy/details.
+    * buttons - HTML of the action buttons.
+    * editable - The campaign is a draft or scheduled.
+    * testaction - Where the test email form goes.
+    * id - The campaign id.
+    * sesskey - The session key.
+    * testemail - The address to send the test to.
+    * scheduleform - HTML of the schedule form, for a draft.
+    * results - Shown when sent: tiles (label, value), trackingoff, links (link, clicks), errors (HTML), extensions (HTML).
+    * subject - The subject for the current user.
+    * previewhtml - The email for the current user, shown in a sandboxed frame.
+
+    Example context (json):
+    {
+        "heading": "May newsletter",
+        "notice": "",
+        "details": [{"label": "Status", "text": "Draft"}],
+        "buttons": "",
+        "editable": true,
+        "testaction": "#",
+        "id": 1,
+        "sesskey": "abc",
+        "testemail": "admin@example.com",
+        "scheduleform": "",
+        "results": false,
+        "subject": "News from us",
+        "previewhtml": "<p>Hello</p>"
+    }
+}}
+<h2>{{{heading}}}</h2>
+{{{notice}}}
+{{> local_leadademy/details }}
+<div class="d-flex flex-wrap gap-2 mb-3">{{{buttons}}}</div>
+{{#editable}}
+<div class="row mb-3">
+    <div class="col-md-6">
+        <form method="post" action="{{testaction}}" class="d-flex gap-2">
+            <input type="hidden" name="action" value="sendtest">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <label for="leadademy-testemail" class="sr-only visually-hidden">{{#str}}testto, local_leadademy{{/str}}</label>
+            <input type="email" name="email" id="leadademy-testemail" value="{{testemail}}" class="form-control" required>
+            <input type="submit" value="{{#str}}sendtest, local_leadademy{{/str}}" class="btn btn-secondary text-nowrap">
+        </form>
+    </div>
+    <div class="col-md-6">{{{scheduleform}}}</div>
+</div>
+{{/editable}}
+{{#results}}
+<h3>{{#str}}results, local_leadademy{{/str}}</h3>
+<div class="d-flex flex-wrap gap-3 mb-3">
+    {{#tiles}}
+    <div class="border rounded p-2 px-3">
+        <div class="small text-muted">{{label}}</div>
+        <div class="fs-4 fw-bold">{{value}}</div>
+    </div>
+    {{/tiles}}
+</div>
+{{#trackingoff}}<p class="small text-muted">{{#str}}trackingoff, local_leadademy{{/str}}</p>{{/trackingoff}}
+{{#links.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}link, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}stat_clicks, local_leadademy{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#links}}<tr><td>{{link}}</td><td>{{clicks}}</td></tr>{{/links}}
+    </tbody>
+</table>
+{{/links.0}}
+{{{errors}}}
+{{{extensions}}}
+{{/results}}
+<h3>{{#str}}preview{{/str}}</h3>
+<p><strong>{{#str}}subject, local_leadademy{{/str}}:</strong> {{subject}}</p>
+<iframe srcdoc="{{previewhtml}}" sandbox="" title="{{#str}}preview{{/str}}" class="w-100 border rounded local-leadademy-preview"></iframe>
