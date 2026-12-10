@@ -56,34 +56,18 @@ if (data_submitted() && confirm_sesskey()) {
     redirect($url, get_string('prefssaved', 'local_leadademy'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('prefstitle', 'local_leadademy'), 2);
-echo html_writer::tag('p', get_string('prefsfor', 'local_leadademy', s($contact->email)));
-
 $lists = preferences::lists($contact->id);
-echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-if ($lists) {
-    echo html_writer::start_tag('fieldset', ['class' => 'mb-3']);
-    echo html_writer::tag('legend', get_string('prefslists', 'local_leadademy'), ['class' => 'fs-6 fw-bold']);
-    foreach ($lists as $listid => $list) {
-        echo html_writer::div(html_writer::checkbox(
-            'lists[]',
-            $listid,
-            $list->subscribed,
-            ' ' . format_string($list->name),
-            ['id' => 'list' . $listid, 'class' => 'form-check-input me-1']
-        ), 'form-check');
-    }
-    echo html_writer::end_tag('fieldset');
-    echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('savechanges'),
-        'class' => 'btn btn-primary me-2']);
+$listdata = [];
+foreach ($lists as $listid => $list) {
+    $listdata[] = ['id' => $listid, 'name' => format_string($list->name), 'subscribed' => (bool) $list->subscribed];
 }
-if (consent::granted($contact->id) || array_filter(array_column($lists, 'subscribed'))) {
-    echo html_writer::empty_tag('input', ['type' => 'submit', 'name' => 'unsubscribeall',
-        'value' => get_string('unsubscribeall', 'local_leadademy'), 'class' => 'btn btn-outline-danger']);
-} else {
-    echo html_writer::tag('p', get_string('prefsnone', 'local_leadademy'), ['class' => 'text-muted']);
-}
-echo html_writer::end_tag('form');
+
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_leadademy/prefs', [
+    'email' => $contact->email,
+    'action' => $url->out(false),
+    'sesskey' => sesskey(),
+    'lists' => $listdata,
+    'canunsubscribe' => consent::granted($contact->id) || array_filter(array_column($lists, 'subscribed')),
+]);
 echo $OUTPUT->footer();

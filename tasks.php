@@ -77,28 +77,16 @@ if ($action === 'edit') {
 }
 
 echo page::header('tasks');
-echo $OUTPUT->heading($assignee === 'me' ? $str('mytasks') : $str('alltasks'), 2);
-echo html_writer::start_div('d-flex flex-wrap gap-2 align-items-center mb-3');
-echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit']), $str('addtask'), 'get', ['type' => 'primary']);
-$filters = html_writer::start_tag('form', ['method' => 'get', 'action' => $url->out(false),
-    'class' => 'd-flex flex-wrap gap-2 align-items-center']);
-$filters .= html_writer::label($str('assignee'), 'taskassignee', false, ['class' => 'visually-hidden sr-only']);
-$filters .= html_writer::select(
-    ['me' => $str('mytasks'), 'all' => $str('alltasks')],
-    'assignee',
-    $assignee,
-    false,
-    ['id' => 'taskassignee', 'class' => 'form-select custom-select w-auto']
-);
-$filters .= html_writer::label(get_string('show'), 'taskshow', false, ['class' => 'visually-hidden sr-only']);
-$filters .= html_writer::select(['open' => $str('tasks_open'), 'overdue' => $str('overdue'), 'done' => $str('tasks_done'),
-    'all' => get_string('all')], 'show', $show, false, ['id' => 'taskshow', 'class' => 'form-select custom-select w-auto']);
-$filters .= html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filter'), 'class' => 'btn btn-secondary']);
-$filters .= html_writer::end_tag('form');
-echo $filters;
-echo html_writer::end_div();
-echo page::task_list(
-    tasks::search(['assigneeid' => $assignee === 'me' ? $USER->id : 0, 'show' => $show]),
-    new moodle_url($url, ['show' => $show, 'assignee' => $assignee])
-);
+echo $OUTPUT->render_from_template('local_leadademy/tasks', [
+    'heading' => $assignee === 'me' ? $str('mytasks') : $str('alltasks'),
+    'button' => $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit']), $str('addtask'), 'get', ['type' => 'primary']),
+    'formaction' => $url->out(false),
+    'assignees' => page::options(['me' => $str('mytasks'), 'all' => $str('alltasks')], $assignee),
+    'shows' => page::options(['open' => $str('tasks_open'), 'overdue' => $str('overdue'), 'done' => $str('tasks_done'),
+        'all' => get_string('all')], $show),
+    'list' => page::task_list(
+        tasks::search(['assigneeid' => $assignee === 'me' ? $USER->id : 0, 'show' => $show]),
+        new moodle_url($url, ['show' => $show, 'assignee' => $assignee])
+    ),
+]);
 echo $OUTPUT->footer();

@@ -1,0 +1,44 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/unsubscribe
+
+    Ask before unsubscribing someone from everything, or say it is done.
+
+    Context variables required for this template:
+    * done - The person was unsubscribed.
+    * email - The person's address.
+    * action - Where the form goes.
+    * sesskey - The session key.
+    * prefsurl - The preference page.
+
+    Example context (json):
+    {"done": false, "email": "ada@example.com", "action": "#", "sesskey": "abc", "prefsurl": "#"}
+}}
+<h2>{{#str}}unsubscribeall, local_leadademy{{/str}}</h2>
+{{#done}}
+<div class="alert alert-success" role="status">{{#str}}unsubscribed, local_leadademy{{/str}}</div>
+<p><a href="{{prefsurl}}">{{#str}}prefslink, local_leadademy{{/str}}</a></p>
+{{/done}}
+{{^done}}
+<p>{{#str}}unsubscribeconfirm, local_leadademy, {{email}}{{/str}}</p>
+<form method="post" action="{{action}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="submit" value="{{#str}}unsubscribeall, local_leadademy{{/str}}" class="btn btn-danger me-2">
+    <a href="{{prefsurl}}">{{#str}}prefslink, local_leadademy{{/str}}</a>
+</form>
+{{/done}}

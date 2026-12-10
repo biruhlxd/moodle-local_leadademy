@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/publicform
+
+    A sign-up form: its intro and fields, or the message after it was sent.
+
+    Context variables required for this template:
+    * heading - The form's name.
+    * message - HTML of the message after sending (formatted text or a string); empty to show the form.
+    * checkemail - Ask the person to confirm by email.
+    * intro - HTML of the formatted intro.
+    * form - HTML of the form.
+
+    Example context (json):
+    {
+        "heading": "Open day",
+        "message": "Thank you!",
+        "checkemail": true,
+        "intro": "",
+        "form": ""
+    }
+}}
+<h2>{{heading}}</h2>
+{{#message}}
+<div class="alert alert-success" role="status">
+    {{{message}}}
+    {{#checkemail}}<p>{{#str}}formcheckemail, local_leadademy{{/str}}</p>{{/checkemail}}
+</div>
+{{/message}}
+{{^message}}
+{{{intro}}}
+{{{form}}}
+{{/message}}

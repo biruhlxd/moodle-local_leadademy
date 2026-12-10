@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/confirm
+
+    Double opt-in: a button to confirm (mail scanners open links, so the link itself must not confirm), then the result.
+
+    Context variables required for this template:
+    * invalid - HTML of the notification for a bad link.
+    * ask - Show the button.
+    * email - The person's address.
+    * action - Where the form goes.
+    * sesskey - The session key.
+    * done - The result message, after confirming.
+    * prefsurl - The preference page.
+
+    Example context (json):
+    {"invalid": "", "ask": true, "email": "ada@example.com", "action": "#", "sesskey": "abc", "done": "", "prefsurl": "#"}
+}}
+<h2>{{#str}}confirmtitle, local_leadademy{{/str}}</h2>
+{{{invalid}}}
+{{#ask}}
+<p>{{#str}}confirmask, local_leadademy, {{email}}{{/str}}</p>
+<form method="post" action="{{action}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="submit" value="{{#str}}confirmbutton, local_leadademy{{/str}}" class="btn btn-primary">
+</form>
+{{/ask}}
+{{#done}}
+<div class="alert alert-success" role="status">{{done}}</div>
+<p><a href="{{prefsurl}}">{{#str}}prefslink, local_leadademy{{/str}}</a></p>
+{{/done}}

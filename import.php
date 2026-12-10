@@ -54,36 +54,35 @@ if ($data = $form->get_data()) {
     }
 }
 
-echo page::header('import');
-
+$notifications = '';
+$errors = [];
+$button = '';
 if ($error !== '') {
-    echo $OUTPUT->notification($error, 'error');
+    $notifications .= $OUTPUT->notification($error, 'error');
 }
 if ($result) {
-    echo $OUTPUT->notification(get_string('importresult', 'local_leadademy', (object) $result), 'success');
-    if ($result['errors']) {
-        $items = [];
-        foreach ($result['errors'] as $line => $message) {
-            $items[] = get_string('importline', 'local_leadademy', $line) . ': ' . $message;
-        }
-        echo $OUTPUT->notification(get_string('importerrors', 'local_leadademy', count($items))
-            . html_writer::alist(array_map('s', $items)), 'warning', false);
+    $notifications .= $OUTPUT->notification(get_string('importresult', 'local_leadademy', (object) $result), 'success');
+    foreach ($result['errors'] as $line => $message) {
+        $errors[] = get_string('importline', 'local_leadademy', $line) . ': ' . $message;
     }
-    echo $OUTPUT->single_button(
+    $button = $OUTPUT->single_button(
         new moodle_url('/local/leadademy/index.php'),
         get_string('tab_contacts', 'local_leadademy'),
         'get'
     );
 }
-
 $columns = csv_importer::COLUMNS;
 foreach (fields::definitions(fields::CONTACT) as $field) {
     $columns[] = $field->shortname;
 }
-echo html_writer::tag('p', get_string(
-    'importcolumns',
-    'local_leadademy',
-    implode(', ', array_map(fn($c) => html_writer::tag('code', s($c)), $columns))
-));
-$form->display();
+
+echo page::header('import');
+echo $OUTPUT->render_from_template('local_leadademy/import', [
+    'notifications' => $notifications,
+    'errors' => $errors,
+    'errorcount' => count($errors),
+    'button' => $button,
+    'columns' => implode(', ', $columns),
+    'form' => $form->render(),
+]);
 echo $OUTPUT->footer();

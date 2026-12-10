@@ -83,60 +83,47 @@ if ($action === 'embed') {
     $embed = new moodle_url('/local/leadademy/form.php', ['id' => $id, 'embed' => 1]);
     $iframe = '<iframe src="' . $embed->out() . '" title="' . s(format_string($form->name))
         . '" style="width:100%;max-width:560px;height:640px;border:0"></iframe>';
+    $PAGE->requires->js_call_amd('local_leadademy/selectcode', 'init');
     echo page::header('forms');
-    echo $OUTPUT->heading(format_string($form->name), 2);
-    if (!$form->enabled) {
-        echo $OUTPUT->notification(get_string('formoff', 'local_leadademy'), 'warning');
-    }
-    echo html_writer::tag('p', get_string('formlink', 'local_leadademy'));
-    echo html_writer::tag('p', html_writer::link($link, $link->out(false), ['target' => '_blank']));
-    echo html_writer::tag('p', get_string('formembed', 'local_leadademy'));
-    echo html_writer::tag('textarea', s($iframe), ['class' => 'form-control font-monospace', 'rows' => 3, 'readonly' => 'readonly',
-        'aria-label' => get_string('formembed', 'local_leadademy'), 'onclick' => 'this.select()']);
-    echo html_writer::tag('p', get_string('formembed_note', 'local_leadademy'), ['class' => 'small text-muted mt-2']);
-    echo html_writer::div(
-        $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit', 'id' => $id]), get_string('edit'), 'get')
-        . $OUTPUT->single_button(new moodle_url('/local/leadademy/index.php', ['q' => '']), get_string(
-            'tab_contacts',
-            'local_leadademy'
-        ), 'get'),
-        'd-flex gap-2 mt-3'
-    );
+    echo $OUTPUT->render_from_template('local_leadademy/formembed', [
+        'heading' => format_string($form->name),
+        'off' => $form->enabled ? '' : $OUTPUT->notification(get_string('formoff', 'local_leadademy'), 'warning'),
+        'link' => $link->out(false),
+        'iframe' => $iframe,
+        'buttons' => $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit', 'id' => $id]), get_string('edit'), 'get')
+            . $OUTPUT->single_button(
+                new moodle_url('/local/leadademy/index.php', ['q' => '']),
+                get_string('tab_contacts', 'local_leadademy'),
+                'get'
+            ),
+    ]);
     echo $OUTPUT->footer();
     exit;
 }
 
-echo page::header('forms');
-echo $OUTPUT->single_button(
-    new moodle_url($url, ['action' => 'edit']),
-    get_string('addform', 'local_leadademy'),
-    'get',
-    ['type' => 'primary', 'class' => 'mb-3']
-);
-$records = signup_forms::all();
-if (!$records) {
-    echo html_writer::tag('p', get_string('noforms', 'local_leadademy'), ['class' => 'text-muted']);
-} else {
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), get_string('status', 'local_leadademy'), get_string('doubleoptin', 'local_leadademy'),
-        get_string('submissions', 'local_leadademy'), ''];
-    foreach ($records as $form) {
-        $table->data[] = [
-            html_writer::link(new moodle_url($url, ['action' => 'embed', 'id' => $form->id]), format_string($form->name)),
-            $form->enabled ? get_string('formon', 'local_leadademy') : get_string('formoffshort', 'local_leadademy'),
-            $form->doubleoptin ? get_string('yes') : get_string('no'),
-            $form->submissions,
-            $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'edit', 'id' => $form->id]),
-                new pix_icon('t/edit', get_string('edit'))
-            )
-            . $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'delete', 'id' => $form->id, 'sesskey' => sesskey()]),
-                new pix_icon('t/delete', get_string('delete'))
-            ),
-        ];
-    }
-    echo html_writer::table($table);
+$rows = [];
+foreach (signup_forms::all() as $form) {
+    $rows[] = [
+        'name' => format_string($form->name),
+        'url' => (new moodle_url($url, ['action' => 'embed', 'id' => $form->id]))->out(false),
+        'status' => $form->enabled ? get_string('formon', 'local_leadademy') : get_string('formoffshort', 'local_leadademy'),
+        'doubleoptin' => $form->doubleoptin ? get_string('yes') : get_string('no'),
+        'submissions' => $form->submissions,
+        'actions' => page::actions(
+            new moodle_url($url, ['action' => 'edit', 'id' => $form->id]),
+            new moodle_url($url, ['action' => 'delete', 'id' => $form->id])
+        ),
+    ];
 }
+
+echo page::header('forms');
+echo $OUTPUT->render_from_template('local_leadademy/forms', [
+    'button' => $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'edit']),
+        get_string('addform', 'local_leadademy'),
+        'get',
+        ['type' => 'primary', 'class' => 'mb-3']
+    ),
+    'forms' => $rows,
+]);
 echo $OUTPUT->footer();

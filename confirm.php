@@ -40,28 +40,21 @@ $PAGE->set_title(get_string('confirmtitle', 'local_leadademy'));
 
 $contact = tokens::check(tokens::CONFIRM, $contactid, $token) ? contacts::get($contactid, IGNORE_MISSING) : null;
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('confirmtitle', 'local_leadademy'), 2);
-if (!$contact) {
-    echo $OUTPUT->notification(get_string('linkinvalid', 'local_leadademy'), 'error', false);
-} else if (!data_submitted() || !confirm_sesskey()) {
-    // A button, not the link itself: mail scanners open links, and must not confirm for the person.
-    echo html_writer::tag('p', get_string('confirmask', 'local_leadademy', s($contact->email)));
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('confirmbutton', 'local_leadademy'),
-        'class' => 'btn btn-primary']);
-    echo html_writer::end_tag('form');
-} else {
-    $confirmed = signup_forms::confirm((int) $contact->id);
-    echo html_writer::div(
-        get_string($confirmed ? 'confirmdone' : 'confirmalready', 'local_leadademy'),
-        'alert alert-success',
-        ['role' => 'status']
-    );
-    echo html_writer::tag('p', html_writer::link(
-        tokens::url(tokens::PREFS, $contact->id),
-        get_string('prefslink', 'local_leadademy')
-    ));
+// A button, not the link itself: mail scanners open links, and must not confirm for the person.
+$ask = $contact && (!data_submitted() || !confirm_sesskey());
+$done = '';
+if ($contact && !$ask) {
+    $done = get_string(signup_forms::confirm((int) $contact->id) ? 'confirmdone' : 'confirmalready', 'local_leadademy');
 }
+
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_leadademy/confirm', [
+    'invalid' => $contact ? '' : $OUTPUT->notification(get_string('linkinvalid', 'local_leadademy'), 'error', false),
+    'ask' => $ask,
+    'email' => $contact ? $contact->email : '',
+    'action' => $url->out(false),
+    'sesskey' => sesskey(),
+    'done' => $done,
+    'prefsurl' => $contact ? tokens::url(tokens::PREFS, $contact->id)->out(false) : '',
+]);
 echo $OUTPUT->footer();

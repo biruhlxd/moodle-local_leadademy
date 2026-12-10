@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/formembed
+
+    How to share a sign-up form: its link and the code to embed it.
+
+    Context variables required for this template:
+    * heading - The form's name.
+    * off - HTML of the notification when the form is turned off.
+    * link - The form's address.
+    * iframe - The embed code.
+    * buttons - HTML of the edit and contacts buttons.
+
+    Example context (json):
+    {
+        "heading": "Open day",
+        "off": "",
+        "link": "https://example.com/local/leadademy/form.php?id=1",
+        "iframe": "<iframe src=\"https://example.com/local/leadademy/form.php?id=1&embed=1\"></iframe>",
+        "buttons": ""
+    }
+}}
+<h2>{{heading}}</h2>
+{{{off}}}
+<p>{{#str}}formlink, local_leadademy{{/str}}</p>
+<p><a href="{{link}}" target="_blank">{{link}}</a></p>
+<p>{{#str}}formembed, local_leadademy{{/str}}</p>
+<textarea class="form-control font-monospace" rows="3" readonly aria-label="{{#str}}formembed, local_leadademy{{/str}}"
+    data-leadademy-selectonclick>{{iframe}}</textarea>
+<p class="small text-muted mt-2">{{#str}}formembed_note, local_leadademy{{/str}}</p>
+<div class="d-flex gap-2 mt-3">{{{buttons}}}</div>
