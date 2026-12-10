@@ -77,40 +77,33 @@ if ($action === 'delete') {
     }
 }
 
-echo page::header('deals');
-echo $OUTPUT->heading(get_string('pipelines', 'local_leadademy'), 2);
-if (pipelines::can_add()) {
-    echo $OUTPUT->single_button(
-        new moodle_url($url, ['action' => 'edit']),
-        $str('addpipeline'),
-        'get',
-        ['type' => 'primary', 'class' => 'mb-3']
-    );
-} else {
-    echo html_writer::tag('p', $str('pipelinelimit', pipelines::max()), ['class' => 'text-muted']);
-}
-$table = new html_table();
-$table->attributes['class'] = 'generaltable table-sm';
-$table->head = [get_string('name'), $str('stages'), $str('enrolonwon'), ''];
+$rows = [];
 foreach (pipelines::all() as $pipeline) {
     $stages = array_map(
         fn($s) => format_string($s->name) . ($s->outcome ? ' (' . $str('outcome_' . $s->outcome) . ')' : ''),
         pipelines::stages((int) $pipeline->id)
     );
-    $table->data[] = [
-        format_string($pipeline->name),
-        implode(' → ', $stages),
-        $pipeline->enrolonwon ? get_string('yes') : get_string('no'),
-        $OUTPUT->action_icon(
+    $rows[] = [
+        'name' => format_string($pipeline->name),
+        'stages' => implode(' → ', $stages),
+        'enrolonwon' => $pipeline->enrolonwon ? get_string('yes') : get_string('no'),
+        'actions' => page::actions(
             new moodle_url($url, ['action' => 'edit', 'id' => $pipeline->id]),
-            new pix_icon('t/edit', get_string('edit'))
-        )
-        . $OUTPUT->action_icon(
-            new moodle_url($url, ['action' => 'delete', 'id' => $pipeline->id, 'sesskey' => sesskey()]),
-            new pix_icon('t/delete', get_string('delete')),
-            new confirm_action($str('deletepipelineconfirm'))
+            new moodle_url($url, ['action' => 'delete', 'id' => $pipeline->id]),
+            $str('deletepipelineconfirm')
         ),
     ];
 }
-echo html_writer::table($table);
+
+echo page::header('deals');
+echo $OUTPUT->render_from_template('local_leadademy/pipelines', [
+    'button' => pipelines::can_add() ? $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'edit']),
+        $str('addpipeline'),
+        'get',
+        ['type' => 'primary', 'class' => 'mb-3']
+    ) : '',
+    'limit' => pipelines::can_add() ? '' : $str('pipelinelimit', pipelines::max()),
+    'pipelines' => $rows,
+]);
 echo $OUTPUT->footer();

@@ -192,6 +192,30 @@ final class page {
     }
 
     /**
+     * Edit and delete icons for a row.
+     *
+     * @param \moodle_url|null $editurl
+     * @param \moodle_url|null $deleteurl Gets the session key added.
+     * @param string $confirm Question to confirm the delete with; empty for none.
+     * @return string
+     */
+    public static function actions(?\moodle_url $editurl, ?\moodle_url $deleteurl, string $confirm = ''): string {
+        global $OUTPUT;
+        $html = '';
+        if ($editurl) {
+            $html .= $OUTPUT->action_icon($editurl, new \pix_icon('t/edit', get_string('edit')));
+        }
+        if ($deleteurl) {
+            $html .= $OUTPUT->action_icon(
+                new \moodle_url($deleteurl, ['sesskey' => sesskey()]),
+                new \pix_icon('t/delete', get_string('delete')),
+                $confirm !== '' ? new \confirm_action($confirm) : null
+            );
+        }
+        return $html;
+    }
+
+    /**
      * Menu options for a select in a template.
      *
      * @param array $menu Labels keyed by value.

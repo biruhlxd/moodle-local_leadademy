@@ -81,43 +81,27 @@ if ($action === 'delete') {
     redirect($url);
 }
 
+$rows = [];
+foreach (segments::all() as $segment) {
+    $rows[] = [
+        'name' => format_string($segment->name),
+        'contacts' => segments::count($segment),
+        'contactsurl' => (new moodle_url('/local/leadademy/index.php', ['segmentid' => $segment->id]))->out(false),
+        'actions' => $canmanage ? page::actions(
+            new moodle_url($url, ['action' => 'edit', 'id' => $segment->id]),
+            new moodle_url($url, ['action' => 'delete', 'id' => $segment->id])
+        ) : '',
+    ];
+}
+
 echo page::header('segments');
-if ($canmanage) {
-    echo $OUTPUT->single_button(
+echo $OUTPUT->render_from_template('local_leadademy/segments', [
+    'button' => $canmanage ? $OUTPUT->single_button(
         new moodle_url($url, ['action' => 'edit']),
         get_string('addsegment', 'local_leadademy'),
         'get',
         ['type' => 'primary', 'class' => 'mb-3']
-    );
-}
-$records = segments::all();
-if (!$records) {
-    echo html_writer::tag('p', get_string('nosegments', 'local_leadademy'), ['class' => 'text-muted']);
-} else {
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), get_string('contacts', 'local_leadademy'), ''];
-    foreach ($records as $segment) {
-        $actions = '';
-        if ($canmanage) {
-            $actions = $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'edit', 'id' => $segment->id]),
-                new pix_icon('t/edit', get_string('edit'))
-            )
-                . $OUTPUT->action_icon(
-                    new moodle_url($url, ['action' => 'delete', 'id' => $segment->id, 'sesskey' => sesskey()]),
-                    new pix_icon('t/delete', get_string('delete'))
-                );
-        }
-        $table->data[] = [
-            format_string($segment->name),
-            html_writer::link(
-                new moodle_url('/local/leadademy/index.php', ['segmentid' => $segment->id]),
-                segments::count($segment)
-            ),
-            $actions,
-        ];
-    }
-    echo html_writer::table($table);
-}
+    ) : '',
+    'segments' => $rows,
+]);
 echo $OUTPUT->footer();
