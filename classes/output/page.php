@@ -192,6 +192,21 @@ final class page {
     }
 
     /**
+     * Menu options for a select in a template.
+     *
+     * @param array $menu Labels keyed by value.
+     * @param mixed $selected The value to select.
+     * @return array[] Each with value, label and selected.
+     */
+    public static function options(array $menu, $selected): array {
+        $options = [];
+        foreach ($menu as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label, 'selected' => (string) $value === (string) $selected];
+        }
+        return $options;
+    }
+
+    /**
      * The name of a user, or a dash.
      *
      * @param int $userid

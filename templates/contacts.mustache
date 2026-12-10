@@ -1,0 +1,116 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/contacts
+
+    The contacts list: filters, actions, the table and the bulk actions.
+
+    Context variables required for this template:
+    * formaction - Where the filter form goes.
+    * q - The search text.
+    * selects - Filter menus: name, label, options (value, label, selected).
+    * clearurl - Link to clear the filters, when some are set.
+    * buttons - HTML of the action buttons.
+    * count - "N contacts".
+    * empty - HTML of the notification when there are no contacts.
+    * canmanage - Show the checkboxes and bulk actions.
+    * contacts - Rows: id, url, name, email, status, companyurl, companyname, tags, added.
+    * pagingbar - HTML of the paging bar.
+    * bulkurl - Where the bulk form goes.
+    * sesskey - The session key.
+    * bulkactions - Options: value, label.
+
+    Example context (json):
+    {
+        "formaction": "https://example.com/local/leadademy/index.php",
+        "q": "",
+        "selects": [{"name": "status", "label": "Status", "options": [{"value": "", "label": "All statuses", "selected": true}]}],
+        "count": "1 contact",
+        "canmanage": true,
+        "contacts": [{"id": 1, "url": "#", "name": "Ada Lovelace", "email": "ada@example.com", "status": "Lead",
+            "companyurl": "#", "companyname": "Analytical", "tags": ["Open day"], "added": "1/12/26"}],
+        "bulkurl": "#",
+        "sesskey": "abc",
+        "bulkactions": [{"value": "", "label": "With selected..."}, {"value": "delete:0", "label": "Delete"}]
+    }
+}}
+<form method="get" action="{{formaction}}" class="d-flex flex-wrap align-items-end gap-2 mb-3" role="search">
+    <label for="leadademy-q" class="sr-only visually-hidden">{{#str}}search{{/str}}</label>
+    <input type="search" name="q" id="leadademy-q" value="{{q}}" class="form-control w-auto"
+        placeholder="{{#str}}searchcontacts, local_leadademy{{/str}}">
+    {{#selects}}
+    <label for="leadademy-{{name}}" class="sr-only visually-hidden">{{label}}</label>
+    <select name="{{name}}" id="leadademy-{{name}}" class="form-select custom-select w-auto">
+        {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+    </select>
+    {{/selects}}
+    <input type="submit" value="{{#str}}filter{{/str}}" class="btn btn-secondary">
+    {{#clearurl}}<a href="{{clearurl}}" class="btn btn-link">{{#str}}clear{{/str}}</a>{{/clearurl}}
+</form>
+<div class="mb-3 d-flex flex-wrap gap-2">{{{buttons}}}</div>
+<p class="text-muted">{{count}}</p>
+{{{empty}}}
+{{#contacts.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            {{#canmanage}}
+            <th scope="col">
+                <input type="checkbox" id="leadademy-selectall" data-leadademy-selectall>
+                <label for="leadademy-selectall"><span class="sr-only visually-hidden">{{#str}}selectall{{/str}}</span></label>
+            </th>
+            {{/canmanage}}
+            <th scope="col">{{#str}}name{{/str}}</th>
+            <th scope="col">{{#str}}email{{/str}}</th>
+            <th scope="col">{{#str}}status, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}company, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}tags, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}added, local_leadademy{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#contacts}}
+        <tr>
+            {{#canmanage}}
+            <td>
+                <input type="checkbox" name="ids[]" value="{{id}}" id="leadademy-select-{{id}}" form="leadademy-bulk"
+                    data-leadademy-select>
+                <label for="leadademy-select-{{id}}"><span class="sr-only visually-hidden">{{#str}}select{{/str}}</span></label>
+            </td>
+            {{/canmanage}}
+            <td><a href="{{url}}">{{name}}</a></td>
+            <td>{{email}}</td>
+            <td>{{status}}</td>
+            <td>{{#companyurl}}<a href="{{companyurl}}">{{companyname}}</a>{{/companyurl}}</td>
+            <td>{{#tags}}<span class="badge bg-secondary badge-secondary">{{.}}</span> {{/tags}}</td>
+            <td>{{added}}</td>
+        </tr>
+        {{/contacts}}
+    </tbody>
+</table>
+{{{pagingbar}}}
+{{#canmanage}}
+<form method="post" action="{{bulkurl}}" id="leadademy-bulk" class="d-flex gap-2 align-items-center">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <label for="leadademy-bulkchoice" class="sr-only visually-hidden">{{#str}}withselected, local_leadademy{{/str}}</label>
+    <select name="bulkchoice" id="leadademy-bulkchoice" class="form-select custom-select w-auto">
+        {{#bulkactions}}<option value="{{value}}">{{label}}</option>{{/bulkactions}}
+    </select>
+    <input type="submit" value="{{#str}}go{{/str}}" class="btn btn-secondary">
+</form>
+{{/canmanage}}
+{{/contacts.0}}

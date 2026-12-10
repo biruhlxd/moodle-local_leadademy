@@ -130,17 +130,9 @@ if ($bulkaction !== '') {
 
 [$records, $total] = contacts::search($filters, $page, $perpage);
 
-echo page::header('index');
-
-// Filters.
 $tagmenu = tags::menu();
 $listmenu = lists::menu();
 $companymenu = companies::menu();
-echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out_omit_querystring(),
-    'class' => 'd-flex flex-wrap align-items-end gap-2 mb-3', 'role' => 'search']);
-echo html_writer::label(get_string('search'), 'leadademy-q', false, ['class' => 'sr-only visually-hidden']);
-echo html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'leadademy-q', 'value' => $filters['q'],
-    'class' => 'form-control w-auto', 'placeholder' => get_string('searchcontacts', 'local_leadademy')]);
 $selects = [
     'segmentid' => [0 => get_string('allsegments', 'local_leadademy')] + array_map('format_string', segments::menu()),
     'status' => ['' => get_string('allstatuses', 'local_leadademy')] + contacts::status_options(),
@@ -148,28 +140,20 @@ $selects = [
     'listid' => [0 => get_string('alllists', 'local_leadademy')] + array_map('format_string', $listmenu),
     'companyid' => [0 => get_string('allcompanies', 'local_leadademy')] + array_map('format_string', $companymenu),
 ];
+$selectdata = [];
 foreach ($selects as $name => $options) {
     if (count($options) > 1) {
-        echo html_writer::label(
-            get_string('filter_' . $name, 'local_leadademy'),
-            'leadademy-' . $name,
-            false,
-            ['class' => 'sr-only visually-hidden']
-        );
-        echo html_writer::select($options, $name, $filters[$name], false, ['id' => 'leadademy-' . $name,
-            'class' => 'form-select custom-select w-auto']);
+        $selectdata[] = [
+            'name' => $name,
+            'label' => get_string('filter_' . $name, 'local_leadademy'),
+            'options' => page::options($options, $filters[$name]),
+        ];
     }
 }
-echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filter'), 'class' => 'btn btn-secondary']);
-if ($params) {
-    echo html_writer::link(new moodle_url('/local/leadademy/index.php'), get_string('clear'), ['class' => 'btn btn-link']);
-}
-echo html_writer::end_tag('form');
 
-// Actions.
-echo html_writer::start_div('mb-3 d-flex flex-wrap gap-2');
+$buttons = '';
 if ($canmanage) {
-    echo $OUTPUT->single_button(
+    $buttons .= $OUTPUT->single_button(
         new moodle_url('/local/leadademy/edit.php'),
         get_string('addcontact', 'local_leadademy'),
         'get',
@@ -177,91 +161,56 @@ if ($canmanage) {
     );
 }
 if (has_capability('local/leadademy:export', $context) && $total) {
-    echo $OUTPUT->single_button(
+    $buttons .= $OUTPUT->single_button(
         new moodle_url($url, ['download' => 'csv', 'sesskey' => sesskey()]),
         get_string('exportcsv', 'local_leadademy'),
         'get'
     );
 }
-echo html_writer::end_div();
-
-echo html_writer::tag('p', get_string('contactcount', 'local_leadademy', $total), ['class' => 'text-muted']);
-
-if (!$records) {
-    echo $OUTPUT->notification(get_string('nocontacts', 'local_leadademy'), 'info', false);
-    echo $OUTPUT->footer();
-    exit;
-}
 
 $statuses = contacts::status_options();
-$table = new html_table();
-$table->attributes['class'] = 'generaltable table-sm';
-$table->head = [get_string('name'), get_string('email'), get_string('status', 'local_leadademy'),
-    get_string('company', 'local_leadademy'), get_string('tags', 'local_leadademy'), get_string('added', 'local_leadademy')];
-if ($canmanage) {
-    array_unshift($table->head, html_writer::checkbox('selectall', 1, false, html_writer::span(
-        get_string('selectall'),
-        'sr-only visually-hidden'
-    ), ['id' => 'leadademy-selectall', 'data-action' => 'toggle']));
-}
+$rows = [];
 foreach ($records as $contact) {
-    $row = [
-        html_writer::link(new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]), s(contacts::name($contact))),
-        s($contact->email),
-        $statuses[$contact->status] ?? s($contact->status),
-        $contact->companyid ? html_writer::link(
-            new moodle_url('/local/leadademy/company.php', ['id' => $contact->companyid]),
-            format_string($contact->companyname)
-        ) : '',
-        implode(' ', array_map(
-            fn($t) => html_writer::span(format_string($t), 'badge bg-secondary badge-secondary'),
-            tags::for_contact($contact->id)
-        )),
-        userdate((int) $contact->timecreated, get_string('strftimedatefullshort', 'langconfig')),
+    $rows[] = [
+        'id' => $contact->id,
+        'url' => (new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]))->out(false),
+        'name' => contacts::name($contact),
+        'email' => $contact->email,
+        'status' => $statuses[$contact->status] ?? $contact->status,
+        'companyurl' => $contact->companyid
+            ? (new moodle_url('/local/leadademy/company.php', ['id' => $contact->companyid]))->out(false) : '',
+        'companyname' => $contact->companyid ? format_string($contact->companyname) : '',
+        'tags' => array_values(array_map('format_string', tags::for_contact($contact->id))),
+        'added' => userdate((int) $contact->timecreated, get_string('strftimedatefullshort', 'langconfig')),
     ];
-    if ($canmanage) {
-        array_unshift($row, html_writer::checkbox(
-            'ids[]',
-            $contact->id,
-            false,
-            html_writer::span(get_string('select'), 'sr-only visually-hidden'),
-            ['form' => 'leadademy-bulk',
-            'class' => 'leadademy-select']
-        ));
-    }
-    $table->data[] = $row;
 }
 
-echo html_writer::table($table);
-echo $OUTPUT->paging_bar($total, $page, $perpage, $url);
-
-if ($canmanage) {
-    $actions = ['' => get_string('withselected', 'local_leadademy')];
-    foreach ($tagmenu as $id => $name) {
-        $actions['addtag:' . $id] = get_string('addtagx', 'local_leadademy', format_string($name));
-    }
-    foreach ($listmenu as $id => $name) {
-        $actions['addlist:' . $id] = get_string('addlistx', 'local_leadademy', format_string($name));
-    }
-    $actions['delete:0'] = get_string('delete');
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'id' => 'leadademy-bulk',
-        'class' => 'd-flex gap-2 align-items-center']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::label(
-        get_string('withselected', 'local_leadademy'),
-        'leadademy-bulkchoice',
-        false,
-        ['class' => 'sr-only visually-hidden']
-    );
-    echo html_writer::select($actions, 'bulkchoice', '', false, ['id' => 'leadademy-bulkchoice',
-        'class' => 'form-select custom-select w-auto']);
-    echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('go'), 'class' => 'btn btn-secondary']);
-    echo html_writer::end_tag('form');
-    $PAGE->requires->js_amd_inline("
-        document.getElementById('leadademy-selectall').addEventListener('change', (e) => {
-            document.querySelectorAll('.leadademy-select').forEach((box) => { box.checked = e.target.checked; });
-        });
-    ");
+$bulkactions = ['' => get_string('withselected', 'local_leadademy')];
+foreach ($tagmenu as $id => $name) {
+    $bulkactions['addtag:' . $id] = get_string('addtagx', 'local_leadademy', format_string($name));
 }
+foreach ($listmenu as $id => $name) {
+    $bulkactions['addlist:' . $id] = get_string('addlistx', 'local_leadademy', format_string($name));
+}
+$bulkactions['delete:0'] = get_string('delete');
 
+if ($canmanage && $rows) {
+    $PAGE->requires->js_call_amd('local_leadademy/selectall', 'init');
+}
+echo page::header('index');
+echo $OUTPUT->render_from_template('local_leadademy/contacts', [
+    'formaction' => $PAGE->url->out_omit_querystring(),
+    'q' => $filters['q'],
+    'selects' => $selectdata,
+    'clearurl' => $params ? (new moodle_url('/local/leadademy/index.php'))->out(false) : '',
+    'buttons' => $buttons,
+    'count' => get_string('contactcount', 'local_leadademy', $total),
+    'empty' => $rows ? '' : $OUTPUT->notification(get_string('nocontacts', 'local_leadademy'), 'info', false),
+    'canmanage' => $canmanage,
+    'contacts' => $rows,
+    'pagingbar' => $OUTPUT->paging_bar($total, $page, $perpage, $url),
+    'bulkurl' => $url->out(false),
+    'sesskey' => sesskey(),
+    'bulkactions' => page::options($bulkactions, ''),
+]);
 echo $OUTPUT->footer();
