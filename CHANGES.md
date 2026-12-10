@@ -1,5 +1,12 @@
 # Changes
 
+## 1.7.0 (2026-12-10)
+
+- Every page is now drawn from Mustache templates in `templates/`, so themes can override them. PHP pages only gather
+  the data and check access (Moodle Marketplace review, issue #10).
+- No inline JavaScript left: "select all" on the contacts list and selecting the embed code of a form are AMD modules.
+- The deal board and email preview styles moved to `styles.css`.
+
 ## 1.6.2 (2026-12-06)
 
 - A won deal no longer adds a manual enrolment for courses the contact is already enrolled in (for example after
