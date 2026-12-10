@@ -120,7 +120,11 @@ if ($deal->status === deals::OPEN) {
         'post',
         ['type' => 'primary']
     );
-    $buttons .= $OUTPUT->single_button(new moodle_url($url, ['action' => 'lost', 'sesskey' => sesskey()]), $str('marklost'), 'post');
+    $buttons .= $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'lost', 'sesskey' => sesskey()]),
+        $str('marklost'),
+        'post'
+    );
 }
 $buttons .= $OUTPUT->single_button(
     new moodle_url($url, ['action' => 'delete', 'sesskey' => sesskey()]),

@@ -225,7 +225,11 @@ if ($action === 'view') {
     };
     $steprows = [];
     $number = 0;
-    $render = function (int $parentid, string $branch, int $depth) use (
+    $render = function (
+        int $parentid,
+        string $branch,
+        int $depth
+    ) use (
         &$render,
         &$number,
         &$steprows,

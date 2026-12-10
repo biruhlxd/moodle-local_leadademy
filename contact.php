@@ -151,8 +151,11 @@ if ($user && !$user->deleted) {
 // Consent.
 $current = consent::current($id);
 $consent = $current ? [
-    'consenttext' => get_string('consent_' . $current->status, 'local_leadademy',
-        (object) ['source' => s($current->source), 'time' => page::date((int) $current->timecreated)]),
+    'consenttext' => get_string(
+        'consent_' . $current->status,
+        'local_leadademy',
+        (object) ['source' => s($current->source), 'time' => page::date((int) $current->timecreated)]
+    ),
     'wording' => $current->wording,
 ] : false;
 
@@ -264,9 +267,13 @@ echo $OUTPUT->render_from_template('local_leadademy/contact', [
         ['class' => 'mb-3']
     ) : '',
     'tasks' => $candeals ? page::task_list(tasks::search(['contactid' => $id, 'show' => 'open']), $url, true) : '',
-    'addtask' => $candeals ? $OUTPUT->single_button(new moodle_url('/local/leadademy/tasks.php', ['action' => 'edit',
-        'contactid' => $id, 'returnurl' => $url->out_as_local_url(false)]), get_string('addtask', 'local_leadademy'), 'get',
-        ['class' => 'mb-3']) : '',
+    'addtask' => $candeals ? $OUTPUT->single_button(
+        new moodle_url('/local/leadademy/tasks.php', ['action' => 'edit',
+        'contactid' => $id, 'returnurl' => $url->out_as_local_url(false)]),
+        get_string('addtask', 'local_leadademy'),
+        'get',
+        ['class' => 'mb-3']
+    ) : '',
     'sections' => $sections,
     'canautomate' => $canautomate,
     'runs' => $runs,

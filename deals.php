@@ -74,7 +74,8 @@ if ($view === 'table') {
             'contact' => $contactname($deal),
             'stage' => format_string($stages[$deal->stageid]->name ?? '-'),
             'value' => deals::format_value($deal),
-            'close' => $deal->expectedclose ? userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')) : '-',
+            'close' => $deal->expectedclose
+                ? userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')) : '-',
             'owner' => page::user_name((int) $deal->ownerid),
         ];
     }
