@@ -45,7 +45,7 @@
         {{#lists}}
         <div class="form-check">
             <input type="checkbox" name="lists[]" value="{{id}}" id="list{{id}}" class="form-check-input me-1"{{#subscribed}} checked{{/subscribed}}>
-            <label for="list{{id}}" class="form-check-label">{{name}}</label>
+            <label for="list{{id}}" class="form-check-label">{{{name}}}</label>
         </div>
         {{/lists}}
     </fieldset>

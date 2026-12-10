@@ -63,7 +63,7 @@
             <td>{{{toggle}}}</td>
             <td>{{#done}}<del>{{/done}}{{> local_leadademy/tasktitle }}{{#done}}</del>{{/done}}</td>
             <td>{{#contacturl}}<a href="{{contacturl}}">{{contactname}}</a>{{/contacturl}}{{^contacturl}}-{{/contacturl}}</td>
-            <td>{{#dealurl}}<a href="{{dealurl}}">{{dealname}}</a>{{/dealurl}}{{^dealurl}}-{{/dealurl}}</td>
+            <td>{{#dealurl}}<a href="{{dealurl}}">{{{dealname}}}</a>{{/dealurl}}{{^dealurl}}-{{/dealurl}}</td>
             <td class="text-nowrap">{{> local_leadademy/taskdue }}</td>
             <td>{{assignee}}</td>
             <td class="text-nowrap">{{{actions}}}</td>

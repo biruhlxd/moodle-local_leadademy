@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/company
+
+    A company: its details and its contacts.
+
+    Context variables required for this template:
+    * heading - The company's name.
+    * buttons - HTML of the edit and delete buttons, if allowed.
+    * details - See local_leadademy/details.
+    * contacts - Each with url, name, email, status.
+
+    Example context (json):
+    {
+        "heading": "Northwind",
+        "buttons": "",
+        "details": [{"label": "Domain", "text": "northwind.test"}],
+        "contacts": [{"url": "#", "name": "Amy Smith", "email": "amy@northwind.test", "status": "Lead"}]
+    }
+}}
+<h2>{{{heading}}}</h2>
+{{#buttons}}<div class="mb-3 d-flex gap-2">{{{buttons}}}</div>{{/buttons}}
+{{> local_leadademy/details }}
+<h3>{{#str}}contacts, local_leadademy{{/str}}</h3>
+{{#contacts.0}}
+<ul>
+    {{#contacts}}<li><a href="{{url}}">{{name}}</a> · {{email}} · {{status}}</li>{{/contacts}}
+</ul>
+{{/contacts.0}}
+{{^contacts.0}}<p class="text-muted">{{#str}}nocontacts, local_leadademy{{/str}}</p>{{/contacts.0}}

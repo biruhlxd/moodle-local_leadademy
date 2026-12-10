@@ -190,6 +190,22 @@ final class page {
     }
 
     /**
+     * Mark the values of the details template: the last link of a list, and empty values.
+     *
+     * @param array[] $details Each with label and text (with url), links or html.
+     * @return array[]
+     */
+    public static function details(array $details): array {
+        foreach ($details as &$detail) {
+            if (!empty($detail['links'])) {
+                $detail['links'][count($detail['links']) - 1]['last'] = true;
+            }
+            $detail['empty'] = ($detail['text'] ?? '') === '' && empty($detail['links']) && ($detail['html'] ?? '') === '';
+        }
+        return array_values($details);
+    }
+
+    /**
      * Menu options for a select in a template.
      *
      * @param array $menu Labels keyed by value.

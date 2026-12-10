@@ -95,8 +95,8 @@
             <td><a href="{{url}}">{{name}}</a></td>
             <td>{{email}}</td>
             <td>{{status}}</td>
-            <td>{{#companyurl}}<a href="{{companyurl}}">{{companyname}}</a>{{/companyurl}}</td>
-            <td>{{#tags}}<span class="badge bg-secondary badge-secondary">{{.}}</span> {{/tags}}</td>
+            <td>{{#companyurl}}<a href="{{companyurl}}">{{{companyname}}}</a>{{/companyurl}}</td>
+            <td>{{#tags}}<span class="badge bg-secondary badge-secondary">{{{.}}}</span> {{/tags}}</td>
             <td>{{added}}</td>
         </tr>
         {{/contacts}}

@@ -34,46 +34,29 @@ $q = optional_param('q', '', PARAM_TEXT);
 page::setup('companies', 'view', $q !== '' ? ['q' => $q] : []);
 $canmanage = has_capability('local/leadademy:managecontacts', context_system::instance());
 
-echo page::header('companies');
+$rows = [];
+foreach (companies::all($q) as $company) {
+    $rows[] = [
+        'name' => format_string($company->name),
+        'url' => (new moodle_url('/local/leadademy/company.php', ['id' => $company->id]))->out(false),
+        'domain' => $company->domain,
+        'owner' => page::user_name((int) $company->ownerid),
+        'contacts' => $company->contacts,
+        'contactsurl' => (new moodle_url('/local/leadademy/index.php', ['companyid' => $company->id]))->out(false),
+    ];
+}
 
-echo html_writer::start_div('d-flex flex-wrap gap-2 mb-3');
-echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out_omit_querystring(),
-    'class' => 'd-flex gap-2', 'role' => 'search']);
-echo html_writer::label(get_string('search'), 'leadademy-q', false, ['class' => 'sr-only visually-hidden']);
-echo html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q', 'id' => 'leadademy-q', 'value' => $q,
-    'class' => 'form-control w-auto', 'placeholder' => get_string('searchcompanies', 'local_leadademy')]);
-echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('search'), 'class' => 'btn btn-secondary']);
-echo html_writer::end_tag('form');
-if ($canmanage) {
-    echo $OUTPUT->single_button(
+echo page::header('companies');
+echo $OUTPUT->render_from_template('local_leadademy/companies', [
+    'formaction' => $PAGE->url->out_omit_querystring(),
+    'q' => $q,
+    'button' => $canmanage ? $OUTPUT->single_button(
         new moodle_url('/local/leadademy/company.php', ['edit' => 1]),
         get_string('addcompany', 'local_leadademy'),
         'get',
         ['type' => 'primary']
-    );
-}
-echo html_writer::end_div();
-
-$records = companies::all($q);
-if (!$records) {
-    echo $OUTPUT->notification(get_string('nocompanies', 'local_leadademy'), 'info', false);
-} else {
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), get_string('domain', 'local_leadademy'), get_string('owner', 'local_leadademy'),
-        get_string('contacts', 'local_leadademy')];
-    foreach ($records as $company) {
-        $table->data[] = [
-            html_writer::link(
-                new moodle_url('/local/leadademy/company.php', ['id' => $company->id]),
-                format_string($company->name)
-            ),
-            s($company->domain),
-            page::user_name((int) $company->ownerid),
-            html_writer::link(new moodle_url('/local/leadademy/index.php', ['companyid' => $company->id]), $company->contacts),
-        ];
-    }
-    echo html_writer::table($table);
-}
-
+    ) : '',
+    'empty' => $rows ? '' : $OUTPUT->notification(get_string('nocompanies', 'local_leadademy'), 'info', false),
+    'companies' => $rows,
+]);
 echo $OUTPUT->footer();
