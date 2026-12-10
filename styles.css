@@ -18,3 +18,11 @@
 .path-local-leadademy .ms-auto {
     margin-left: auto;
 }
+
+.path-local-leadademy .local-leadademy-column {
+    width: 15rem;
+}
+
+.path-local-leadademy .local-leadademy-cards {
+    min-height: 3rem;
+}

@@ -1,0 +1,125 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/deals
+
+    Deals of a pipeline as a board (local_leadademy/board drags the cards) or a table.
+
+    Context variables required for this template:
+    * nopipelines - There is no pipeline yet.
+    * button - HTML of the "Add deal" button.
+    * pipelineselect - HTML of the pipeline menu, when there are several.
+    * formaction - Where the filter form goes.
+    * pipelineid - The pipeline shown.
+    * views, statuses, owners - Filter options: value, label, selected.
+    * manageurl - The pipelines page, if allowed.
+    * table - Show the table, not the board.
+    * deals - Table rows: name (formatted), url, contact, stage (formatted), value, close, owner.
+    * columns - Board columns: stageid, name (formatted), summary, cards (id, name (formatted), url, contact, value,
+      moves (HTML)).
+
+    Example context (json):
+    {
+        "nopipelines": false,
+        "button": "",
+        "pipelineselect": "",
+        "formaction": "#",
+        "pipelineid": 1,
+        "views": [{"value": "board", "label": "Board", "selected": true}],
+        "statuses": [{"value": "open", "label": "Open", "selected": true}],
+        "owners": [{"value": 0, "label": "Any owner", "selected": true}],
+        "manageurl": "#",
+        "table": false,
+        "deals": [],
+        "columns": [{"stageid": 1, "name": "New lead", "summary": "1 · 900", "cards": [{"id": 1, "name": "Annual licence",
+            "url": "#", "contact": "Ana", "value": "USD 900 · 20/12", "moves": ""}]}]
+    }
+}}
+<h2>{{#str}}tab_deals, local_leadademy{{/str}}</h2>
+{{#nopipelines}}<p class="text-muted">{{#str}}nopipelines, local_leadademy{{/str}}</p>{{/nopipelines}}
+{{^nopipelines}}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    {{{button}}}
+    {{{pipelineselect}}}
+    <form method="get" action="{{formaction}}" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="hidden" name="pipelineid" value="{{pipelineid}}">
+        <label for="dealview" class="visually-hidden sr-only">{{#str}}view, local_leadademy{{/str}}</label>
+        <select name="view" id="dealview" class="form-select custom-select w-auto">
+            {{#views}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/views}}
+        </select>
+        <label for="dealstatus" class="visually-hidden sr-only">{{#str}}status, local_leadademy{{/str}}</label>
+        <select name="status" id="dealstatus" class="form-select custom-select w-auto">
+            {{#statuses}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/statuses}}
+        </select>
+        <label for="dealowner" class="visually-hidden sr-only">{{#str}}owner, local_leadademy{{/str}}</label>
+        <select name="ownerid" id="dealowner" class="form-select custom-select w-auto">
+            {{#owners}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/owners}}
+        </select>
+        <input type="submit" value="{{#str}}filter{{/str}}" class="btn btn-secondary">
+    </form>
+    {{#manageurl}}<a href="{{manageurl}}" class="ms-auto">{{#str}}managepipelines, local_leadademy{{/str}}</a>{{/manageurl}}
+</div>
+{{#table}}
+{{#deals.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}name{{/str}}</th>
+            <th scope="col">{{#str}}contact, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}stage, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}dealvalue, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}expectedclose, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}owner, local_leadademy{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#deals}}
+        <tr>
+            <td><a href="{{url}}">{{{name}}}</a></td>
+            <td>{{contact}}</td>
+            <td>{{{stage}}}</td>
+            <td>{{value}}</td>
+            <td>{{close}}</td>
+            <td>{{owner}}</td>
+        </tr>
+        {{/deals}}
+    </tbody>
+</table>
+{{/deals.0}}
+{{^deals.0}}<p class="text-muted">{{#str}}nodeals, local_leadademy{{/str}}</p>{{/deals.0}}
+{{/table}}
+{{^table}}
+<div class="d-flex gap-3 pb-3 overflow-auto" data-region="leadademy-board">
+    {{#columns}}
+    <div class="bg-light border rounded p-2 flex-shrink-0 local-leadademy-column" data-stageid="{{stageid}}">
+        <h3 class="h6 mb-0">{{{name}}}</h3>
+        <div class="small text-muted">{{summary}}</div>
+        <div class="mt-2 local-leadademy-cards" data-region="cards">
+            {{#cards}}
+            <div class="card card-body p-2 mb-2" data-dealid="{{id}}">
+                <a href="{{url}}" class="fw-bold">{{{name}}}</a>
+                <div class="small">{{contact}}</div>
+                <div class="small text-muted">{{value}}</div>
+                <div class="text-end">{{{moves}}}</div>
+            </div>
+            {{/cards}}
+        </div>
+    </div>
+    {{/columns}}
+</div>
+{{/table}}
+{{/nopipelines}}

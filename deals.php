@@ -52,136 +52,99 @@ if ($action === 'move') {
     redirect($url);
 }
 
-echo page::header('deals');
-echo $OUTPUT->heading(get_string('tab_deals', 'local_leadademy'), 2);
 if (!$pipelineid || !isset($pipelines[$pipelineid])) {
-    echo html_writer::tag('p', $str('nopipelines'), ['class' => 'text-muted']);
+    echo page::header('deals');
+    echo $OUTPUT->render_from_template('local_leadademy/deals', ['nopipelines' => true]);
     echo $OUTPUT->footer();
     exit;
 }
-
-// Toolbar: add, pipeline, view, filters.
-echo html_writer::start_div('d-flex flex-wrap gap-2 align-items-center mb-3');
-echo $OUTPUT->single_button(
-    new moodle_url('/local/leadademy/deal.php', ['action' => 'edit', 'pipelineid' => $pipelineid]),
-    $str('adddeal'),
-    'get',
-    ['type' => 'primary']
-);
-if (count($pipelines) > 1) {
-    echo $OUTPUT->single_select(new moodle_url($url, ['pipelineid' => null]), 'pipelineid', pipelines::menu(), $pipelineid, null);
-}
-$filters = html_writer::start_tag('form', ['method' => 'get', 'action' => $url->out_omit_querystring(),
-    'class' => 'd-flex flex-wrap gap-2 align-items-center']);
-$filters .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'pipelineid', 'value' => $pipelineid]);
-$filters .= html_writer::label($str('view'), 'dealview', false, ['class' => 'visually-hidden sr-only']);
-$filters .= html_writer::select(
-    ['board' => $str('view_board'), 'table' => $str('view_table')],
-    'view',
-    $view,
-    false,
-    ['id' => 'dealview', 'class' => 'form-select custom-select w-auto']
-);
-$hidden = ['class' => 'visually-hidden sr-only'];
-$filters .= html_writer::label(get_string('status', 'local_leadademy'), 'dealstatus', false, $hidden);
-$filters .= html_writer::select(
-    ['open' => $str('dealstatus_open'), 'won' => $str('dealstatus_won'),
-    'lost' => $str('dealstatus_lost'), 'all' => get_string('all')],
-    'status',
-    $status,
-    false,
-    ['id' => 'dealstatus', 'class' => 'form-select custom-select w-auto']
-);
-$filters .= html_writer::label($str('owner'), 'dealowner', false, ['class' => 'visually-hidden sr-only']);
-$filters .= html_writer::select(
-    [0 => $str('anyowner')] + array_slice(page::owner_menu(), 1, null, true),
-    'ownerid',
-    $ownerid,
-    false,
-    ['id' => 'dealowner', 'class' => 'form-select custom-select w-auto']
-);
-$filters .= html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filter'), 'class' => 'btn btn-secondary']);
-$filters .= html_writer::end_tag('form');
-echo $filters;
-if (has_capability('local/leadademy:managesettings', context_system::instance())) {
-    echo html_writer::link(new moodle_url('/local/leadademy/pipelines.php'), $str('managepipelines'), ['class' => 'ms-auto']);
-}
-echo html_writer::end_div();
 
 $stages = pipelines::stages($pipelineid);
 $deals = deals::for_pipeline($pipelineid, $status === 'all' ? '' : $status, $ownerid);
-$dealurl = fn($deal) => new moodle_url('/local/leadademy/deal.php', ['id' => $deal->id]);
+$dealurl = fn($deal) => (new moodle_url('/local/leadademy/deal.php', ['id' => $deal->id]))->out(false);
 $contactname = fn($deal) => $deal->contactid ? contacts::name($deal) : format_string((string) $deal->companyname);
 
+$rows = [];
+$columns = [];
 if ($view === 'table') {
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), $str('contact'), $str('stage'), $str('dealvalue'), $str('expectedclose'),
-        $str('owner')];
     foreach ($deals as $deal) {
-        $table->data[] = [
-            html_writer::link($dealurl($deal), format_string($deal->name)),
-            s($contactname($deal)),
-            format_string($stages[$deal->stageid]->name ?? '-'),
-            deals::format_value($deal),
-            $deal->expectedclose ? userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')) : '-',
-            page::user_name((int) $deal->ownerid),
+        $rows[] = [
+            'name' => format_string($deal->name),
+            'url' => $dealurl($deal),
+            'contact' => $contactname($deal),
+            'stage' => format_string($stages[$deal->stageid]->name ?? '-'),
+            'value' => deals::format_value($deal),
+            'close' => $deal->expectedclose ? userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')) : '-',
+            'owner' => page::user_name((int) $deal->ownerid),
         ];
     }
-    echo $deals ? html_writer::table($table) : html_writer::tag('p', $str('nodeals'), ['class' => 'text-muted']);
-    echo $OUTPUT->footer();
-    exit;
+} else {
+    // Board: one column per stage; cards move one stage left or right.
+    $bystage = [];
+    foreach ($deals as $deal) {
+        $bystage[$deal->stageid][] = $deal;
+    }
+    $stageids = array_keys($stages);
+    $shortdate = get_string('strftimedateshort', 'langconfig');
+    foreach ($stages as $stageid => $stage) {
+        // Only the columns the status filter can fill; cards still move into the others.
+        if ($status !== 'all' && ($stage->outcome ?: deals::OPEN) !== $status) {
+            continue;
+        }
+        $cards = [];
+        $total = 0.0;
+        $i = array_search($stageid, $stageids, true);
+        foreach ($bystage[$stageid] ?? [] as $deal) {
+            $total += (float) $deal->value;
+            $moves = '';
+            foreach ([-1 => ['t/left', 'movetoprevious'], 1 => ['t/right', 'movetonext']] as $step => [$icon, $label]) {
+                if (isset($stageids[$i + $step])) {
+                    $moves .= $OUTPUT->action_icon(new moodle_url($url, ['action' => 'move', 'id' => $deal->id,
+                        'stageid' => $stageids[$i + $step], 'sesskey' => sesskey()]), new pix_icon($icon, $str($label)));
+                }
+            }
+            $cards[] = [
+                'id' => $deal->id,
+                'name' => format_string($deal->name),
+                'url' => $dealurl($deal),
+                'contact' => $contactname($deal),
+                'value' => deals::format_value($deal)
+                    . ($deal->expectedclose ? ' · ' . userdate($deal->expectedclose, $shortdate) : ''),
+                'moves' => $moves,
+            ];
+        }
+        $columns[] = [
+            'stageid' => $stageid,
+            'name' => format_string($stage->name),
+            'summary' => count($cards) . ' · ' . deals::format_value((object) ['value' => $total, 'currency' => '']),
+            'cards' => $cards,
+        ];
+    }
+    $PAGE->requires->js_call_amd('local_leadademy/board', 'init');
 }
 
-// Board: one column per stage; cards move one stage left or right.
-$bystage = [];
-foreach ($deals as $deal) {
-    $bystage[$deal->stageid][] = $deal;
-}
-$stageids = array_keys($stages);
-$shortdate = get_string('strftimedateshort', 'langconfig');
-echo html_writer::start_div('d-flex gap-3 pb-3', ['style' => 'overflow-x:auto', 'data-region' => 'leadademy-board']);
-foreach ($stages as $stageid => $stage) {
-    // Only the columns the status filter can fill; cards still move into the others.
-    if ($status !== 'all' && ($stage->outcome ?: deals::OPEN) !== $status) {
-        continue;
-    }
-    $cards = $bystage[$stageid] ?? [];
-    $total = array_sum(array_map(fn($d) => (float) $d->value, $cards));
-    $head = html_writer::tag('h3', format_string($stage->name), ['class' => 'h6 mb-0'])
-        . html_writer::div(
-            count($cards) . ' · ' . deals::format_value((object) ['value' => $total, 'currency' => '']),
-            'small text-muted'
-        );
-    $body = '';
-    $i = array_search($stageid, $stageids, true);
-    foreach ($cards as $deal) {
-        $moves = '';
-        foreach ([-1 => ['t/left', 'movetoprevious'], 1 => ['t/right', 'movetonext']] as $step => [$icon, $label]) {
-            if (isset($stageids[$i + $step])) {
-                $moves .= $OUTPUT->action_icon(new moodle_url($url, ['action' => 'move', 'id' => $deal->id,
-                    'stageid' => $stageids[$i + $step], 'sesskey' => sesskey()]), new pix_icon($icon, $str($label)));
-            }
-        }
-        $body .= html_writer::div(
-            html_writer::link($dealurl($deal), format_string($deal->name), ['class' => 'fw-bold'])
-            . html_writer::div(s($contactname($deal)), 'small')
-            . html_writer::div(
-                deals::format_value($deal)
-                . ($deal->expectedclose ? ' · ' . userdate($deal->expectedclose, $shortdate) : ''),
-                'small text-muted'
-            )
-            . html_writer::div($moves, 'text-end'),
-            'card card-body p-2 mb-2',
-            ['data-dealid' => $deal->id]
-        );
-    }
-    echo html_writer::div(
-        $head . html_writer::div($body, 'mt-2', ['data-region' => 'cards', 'style' => 'min-height:3rem']),
-        'bg-light border rounded p-2 flex-shrink-0',
-        ['style' => 'width:15rem', 'data-stageid' => $stageid]
-    );
-}
-echo html_writer::end_div();
-$PAGE->requires->js_call_amd('local_leadademy/board', 'init');
+echo page::header('deals');
+echo $OUTPUT->render_from_template('local_leadademy/deals', [
+    'nopipelines' => false,
+    'button' => $OUTPUT->single_button(
+        new moodle_url('/local/leadademy/deal.php', ['action' => 'edit', 'pipelineid' => $pipelineid]),
+        $str('adddeal'),
+        'get',
+        ['type' => 'primary']
+    ),
+    'pipelineselect' => count($pipelines) > 1
+        ? $OUTPUT->single_select(new moodle_url($url, ['pipelineid' => null]), 'pipelineid', pipelines::menu(), $pipelineid, null)
+        : '',
+    'formaction' => $url->out_omit_querystring(),
+    'pipelineid' => $pipelineid,
+    'views' => page::options(['board' => $str('view_board'), 'table' => $str('view_table')], $view),
+    'statuses' => page::options(['open' => $str('dealstatus_open'), 'won' => $str('dealstatus_won'),
+        'lost' => $str('dealstatus_lost'), 'all' => get_string('all')], $status),
+    'owners' => page::options([0 => $str('anyowner')] + array_slice(page::owner_menu(), 1, null, true), $ownerid),
+    'manageurl' => has_capability('local/leadademy:managesettings', context_system::instance())
+        ? (new moodle_url('/local/leadademy/pipelines.php'))->out(false) : '',
+    'table' => $view === 'table',
+    'deals' => $rows,
+    'columns' => $columns,
+]);
 echo $OUTPUT->footer();

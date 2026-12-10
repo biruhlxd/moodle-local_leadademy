@@ -1,0 +1,96 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/dashboard
+
+    The last 30 days at a glance.
+
+    Context variables required for this template:
+    * tiles - Figures: label, value, note, url.
+    * cancampaigns - Show recent campaigns.
+    * campaigns - Rows: name (formatted), url, sent, opened, clicked.
+    * candeals - Show deals closing soon and the user's tasks.
+    * deals - Each with name (formatted), url, value, close.
+    * tasks - HTML of the task list.
+
+    Example context (json):
+    {
+        "tiles": [{"label": "New contacts", "value": "12", "note": "3 from forms", "url": "#"}],
+        "cancampaigns": true,
+        "campaigns": [{"name": "May newsletter", "url": "#", "sent": 40, "opened": "50%", "clicked": "10%"}],
+        "candeals": true,
+        "deals": [{"name": "Annual licence", "url": "#", "value": "USD 900", "close": "20/12/26"}],
+        "tasks": ""
+    }
+}}
+<h2>{{#str}}tab_dashboard, local_leadademy{{/str}}</h2>
+<p class="text-muted">{{#str}}dash_period, local_leadademy{{/str}}</p>
+<div class="row">
+    {{#tiles}}
+    <div class="col-sm-6 col-lg-4 col-xl-3 mb-3">
+        <div class="card card-body h-100">
+            <div class="small text-muted">{{label}}</div>
+            {{#url}}<a href="{{url}}" class="text-reset"><div class="h3 mb-0">{{value}}</div></a>{{/url}}
+            {{^url}}<div class="h3 mb-0">{{value}}</div>{{/url}}
+            {{#note}}<div class="small text-muted">{{note}}</div>{{/note}}
+        </div>
+    </div>
+    {{/tiles}}
+</div>
+<div class="row">
+    {{#cancampaigns}}
+    <div class="col-lg-6 mb-3">
+        <h3>{{#str}}dash_recentcampaigns, local_leadademy{{/str}}</h3>
+        {{#campaigns.0}}
+        <table class="generaltable table-sm">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}name{{/str}}</th>
+                    <th scope="col">{{#str}}stat_sent, local_leadademy{{/str}}</th>
+                    <th scope="col">{{#str}}stat_opened, local_leadademy{{/str}}</th>
+                    <th scope="col">{{#str}}stat_clicked, local_leadademy{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#campaigns}}
+                <tr>
+                    <td><a href="{{url}}">{{{name}}}</a></td>
+                    <td>{{sent}}</td>
+                    <td>{{opened}}</td>
+                    <td>{{clicked}}</td>
+                </tr>
+                {{/campaigns}}
+            </tbody>
+        </table>
+        {{/campaigns.0}}
+        {{^campaigns.0}}<p class="text-muted">{{#str}}dash_nocampaigns, local_leadademy{{/str}}</p>{{/campaigns.0}}
+    </div>
+    {{/cancampaigns}}
+    {{#candeals}}
+    <div class="col-lg-6 mb-3">
+        <h3>{{#str}}dash_closingsoon, local_leadademy{{/str}}</h3>
+        {{#deals.0}}
+        <ul>
+            {{#deals}}<li><a href="{{url}}">{{{name}}}</a> · {{value}} · {{close}}</li>{{/deals}}
+        </ul>
+        {{/deals.0}}
+        {{^deals.0}}<p class="text-muted">{{#str}}nodeals, local_leadademy{{/str}}</p>{{/deals.0}}
+        <h3>{{#str}}dash_mytasks, local_leadademy{{/str}}</h3>
+        {{{tasks}}}
+    </div>
+    {{/candeals}}
+</div>
