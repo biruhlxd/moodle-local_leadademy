@@ -79,40 +79,31 @@ if ($action === 'delete') {
     redirect($url);
 }
 
-echo page::header('fields');
-echo $OUTPUT->single_button(
-    new moodle_url($url, ['action' => 'edit']),
-    get_string('addfield', 'local_leadademy'),
-    'get',
-    ['type' => 'primary', 'class' => 'mb-3']
-);
-
+$groups = [];
 foreach ([fields::CONTACT => 'contacts', fields::COMPANY => 'companies', fields::DEAL => 'tab_deals'] as $objecttype => $string) {
-    echo $OUTPUT->heading(get_string($string, 'local_leadademy'), 3);
-    $definitions = fields::definitions($objecttype);
-    if (!$definitions) {
-        echo html_writer::tag('p', get_string('nofields', 'local_leadademy'), ['class' => 'text-muted']);
-        continue;
-    }
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), get_string('shortname', 'local_leadademy'), get_string('datatype', 'local_leadademy'), ''];
-    foreach ($definitions as $field) {
-        $table->data[] = [
-            format_string($field->name),
-            html_writer::tag('code', s($field->shortname)),
-            get_string('datatype_' . $field->datatype, 'local_leadademy'),
-            $OUTPUT->action_icon(
+    $rows = [];
+    foreach (fields::definitions($objecttype) as $field) {
+        $rows[] = [
+            'name' => format_string($field->name),
+            'shortname' => $field->shortname,
+            'datatype' => get_string('datatype_' . $field->datatype, 'local_leadademy'),
+            'actions' => page::actions(
                 new moodle_url($url, ['action' => 'edit', 'id' => $field->id]),
-                new pix_icon('t/edit', get_string('edit'))
-            )
-            . $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'delete', 'id' => $field->id, 'sesskey' => sesskey()]),
-                new pix_icon('t/delete', get_string('delete'))
+                new moodle_url($url, ['action' => 'delete', 'id' => $field->id])
             ),
         ];
     }
-    echo html_writer::table($table);
+    $groups[] = ['heading' => get_string($string, 'local_leadademy'), 'fields' => $rows];
 }
 
+echo page::header('fields');
+echo $OUTPUT->render_from_template('local_leadademy/fields', [
+    'button' => $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'edit']),
+        get_string('addfield', 'local_leadademy'),
+        'get',
+        ['type' => 'primary', 'class' => 'mb-3']
+    ),
+    'groups' => $groups,
+]);
 echo $OUTPUT->footer();

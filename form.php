@@ -47,6 +47,7 @@ $PAGE->set_title(format_string($form->name));
 
 $mform = new public_signup_form($PAGE->url, ['form' => $form, 'embed' => $embed]);
 $message = '';
+$checkemail = false;
 if ($data = $mform->get_data()) {
     $ip = getremoteaddr('');
     if (trim($data->website ?? '') !== '') {
@@ -62,19 +63,17 @@ if ($data = $mform->get_data()) {
         $message = trim($form->thankyou) !== '' ? format_text($form->thankyou, FORMAT_PLAIN)
             : get_string('formthanks', 'local_leadademy');
         if ($sent) {
-            $message .= html_writer::tag('p', get_string('formcheckemail', 'local_leadademy'));
+            $checkemail = true;
         }
     }
 }
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(format_string($form->name), 2);
-if ($message !== '') {
-    echo html_writer::div($message, 'alert alert-success', ['role' => 'status']);
-} else {
-    if (trim($form->intro) !== '') {
-        echo format_text($form->intro, FORMAT_PLAIN);
-    }
-    $mform->display();
-}
+echo $OUTPUT->render_from_template('local_leadademy/publicform', [
+    'heading' => format_string($form->name),
+    'message' => $message,
+    'checkemail' => $checkemail,
+    'intro' => $message === '' && trim($form->intro) !== '' ? format_text($form->intro, FORMAT_PLAIN) : '',
+    'form' => $message === '' ? $mform->render() : '',
+]);
 echo $OUTPUT->footer();

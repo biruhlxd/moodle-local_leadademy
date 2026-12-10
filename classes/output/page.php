@@ -130,65 +130,95 @@ final class page {
      */
     public static function task_list(array $tasks, \moodle_url $returnurl, bool $compact = false): string {
         global $OUTPUT;
-        if (!$tasks) {
-            return \html_writer::tag('p', get_string('notasks', 'local_leadademy'), ['class' => 'text-muted']);
-        }
         $str = fn($id) => get_string($id, 'local_leadademy');
         $tasksurl = new \moodle_url('/local/leadademy/tasks.php', ['returnurl' => $returnurl->out_as_local_url(false)]);
         $types = \local_leadademy\tasks::type_options();
-        $table = new \html_table();
-        $table->attributes['class'] = 'generaltable table-sm';
-        $table->head = ['', $str('tasktitle'), $str('contact'), $str('deal'), $str('duedate'), $str('assignee'), ''];
-        $table->colclasses = ['', '', '', '', 'text-nowrap', '', 'text-nowrap'];
-        $items = [];
+        $rows = [];
         foreach ($tasks as $task) {
             $done = (bool) $task->timedone;
-            $title = \html_writer::span($types[$task->type] ?? '', 'badge bg-secondary badge-secondary me-1 mr-1')
-                . s($task->title);
-            if ($task->notes) {
-                $title .= \html_writer::div(s(shorten_text($task->notes, 120)), 'small text-muted');
-            }
-            $due = $task->duedate ? userdate($task->duedate, get_string('strftimedatetimeshort', 'langconfig')) : '-';
-            if (!$done && $task->duedate && $task->duedate < time()) {
-                $due = \html_writer::span($due . ' · ' . $str('overdue'), 'text-danger');
-            }
-            $toggle = $OUTPUT->action_icon(
-                new \moodle_url($tasksurl, ['action' => $done ? 'undo' : 'done', 'id' => $task->id, 'sesskey' => sesskey()]),
-                new \pix_icon($done ? 'i/checkedcircle' : 'i/uncheckedcircle', $str($done ? 'markopen' : 'markdone'))
-            );
-            if ($compact) {
-                $edit = \html_writer::link(new \moodle_url($tasksurl, ['action' => 'edit', 'id' => $task->id]), $title);
-                $items[] = $toggle . ' ' . ($done ? \html_writer::tag('del', $edit) : $edit)
-                    . \html_writer::div($due, 'small text-muted');
-                continue;
-            }
-            $table->data[] = [
-                $toggle,
-                $done ? \html_writer::tag('del', $title) : $title,
-                $task->contactid ? \html_writer::link(
-                    new \moodle_url('/local/leadademy/contact.php', ['id' => $task->contactid]),
-                    s(\local_leadademy\contacts::name($task))
-                ) : '-',
-                $task->dealid ? \html_writer::link(
-                    new \moodle_url('/local/leadademy/deal.php', ['id' => $task->dealid]),
-                    format_string((string) $task->dealname)
-                ) : '-',
-                $due,
-                self::user_name((int) $task->assigneeid),
-                $OUTPUT->action_icon(
+            $rows[] = [
+                'type' => $types[$task->type] ?? '',
+                'title' => $task->title,
+                'notes' => $task->notes ? shorten_text($task->notes, 120) : '',
+                'done' => $done,
+                'due' => $task->duedate ? userdate($task->duedate, get_string('strftimedatetimeshort', 'langconfig')) : '-',
+                'overdue' => !$done && $task->duedate && $task->duedate < time(),
+                'toggle' => $OUTPUT->action_icon(
+                    new \moodle_url($tasksurl, ['action' => $done ? 'undo' : 'done', 'id' => $task->id, 'sesskey' => sesskey()]),
+                    new \pix_icon($done ? 'i/checkedcircle' : 'i/uncheckedcircle', $str($done ? 'markopen' : 'markdone'))
+                ),
+                'editurl' => (new \moodle_url($tasksurl, ['action' => 'edit', 'id' => $task->id]))->out(false),
+                'contacturl' => $task->contactid
+                    ? (new \moodle_url('/local/leadademy/contact.php', ['id' => $task->contactid]))->out(false) : '',
+                'contactname' => $task->contactid ? \local_leadademy\contacts::name($task) : '',
+                'dealurl' => $task->dealid
+                    ? (new \moodle_url('/local/leadademy/deal.php', ['id' => $task->dealid]))->out(false) : '',
+                'dealname' => $task->dealid ? format_string((string) $task->dealname) : '',
+                'assignee' => self::user_name((int) $task->assigneeid),
+                'actions' => $compact ? '' : self::actions(
                     new \moodle_url($tasksurl, ['action' => 'edit', 'id' => $task->id]),
-                    new \pix_icon('t/edit', get_string('edit'))
-                ) . $OUTPUT->action_icon(
-                    new \moodle_url($tasksurl, ['action' => 'delete', 'id' => $task->id, 'sesskey' => sesskey()]),
-                    new \pix_icon('t/delete', get_string('delete')),
-                    new \confirm_action($str('deletetaskconfirm'))
+                    new \moodle_url($tasksurl, ['action' => 'delete', 'id' => $task->id]),
+                    $str('deletetaskconfirm')
                 ),
             ];
         }
-        if ($compact) {
-            return \html_writer::alist($items, ['class' => 'list-unstyled']);
+        return $OUTPUT->render_from_template('local_leadademy/tasklist', ['compact' => $compact, 'tasks' => $rows]);
+    }
+
+    /**
+     * Edit and delete icons for a row.
+     *
+     * @param \moodle_url|null $editurl
+     * @param \moodle_url|null $deleteurl Gets the session key added.
+     * @param string $confirm Question to confirm the delete with; empty for none.
+     * @return string
+     */
+    public static function actions(?\moodle_url $editurl, ?\moodle_url $deleteurl, string $confirm = ''): string {
+        global $OUTPUT;
+        $html = '';
+        if ($editurl) {
+            $html .= $OUTPUT->action_icon($editurl, new \pix_icon('t/edit', get_string('edit')));
         }
-        return \html_writer::table($table);
+        if ($deleteurl) {
+            $html .= $OUTPUT->action_icon(
+                new \moodle_url($deleteurl, ['sesskey' => sesskey()]),
+                new \pix_icon('t/delete', get_string('delete')),
+                $confirm !== '' ? new \confirm_action($confirm) : null
+            );
+        }
+        return $html;
+    }
+
+    /**
+     * Mark the values of the details template: the last link of a list, and empty values.
+     *
+     * @param array[] $details Each with label and text (with url), links or html.
+     * @return array[]
+     */
+    public static function details(array $details): array {
+        foreach ($details as &$detail) {
+            $detail += ['text' => '', 'url' => '', 'links' => [], 'html' => '', 'badges' => []];
+            if (!empty($detail['links'])) {
+                $detail['links'][count($detail['links']) - 1]['last'] = true;
+            }
+            $detail['empty'] = $detail['text'] === '' && !$detail['links'] && $detail['html'] === '' && !$detail['badges'];
+        }
+        return array_values($details);
+    }
+
+    /**
+     * Menu options for a select in a template.
+     *
+     * @param array $menu Labels keyed by value.
+     * @param mixed $selected The value to select.
+     * @return array[] Each with value, label and selected.
+     */
+    public static function options(array $menu, $selected): array {
+        $options = [];
+        foreach ($menu as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label, 'selected' => (string) $value === (string) $selected];
+        }
+        return $options;
     }
 
     /**

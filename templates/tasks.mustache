@@ -1,0 +1,55 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/tasks
+
+    The tasks page: heading, add button, filters and the task list.
+
+    Context variables required for this template:
+    * heading - "My tasks" or "All tasks".
+    * button - HTML of the "Add task" button.
+    * formaction - Where the filter form goes.
+    * assignees - Options: value, label, selected.
+    * shows - Options: value, label, selected.
+    * list - HTML of the task list.
+
+    Example context (json):
+    {
+        "heading": "My tasks",
+        "button": "",
+        "formaction": "#",
+        "assignees": [{"value": "me", "label": "My tasks", "selected": true}],
+        "shows": [{"value": "open", "label": "Open", "selected": true}],
+        "list": ""
+    }
+}}
+<h2>{{heading}}</h2>
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    {{{button}}}
+    <form method="get" action="{{formaction}}" class="d-flex flex-wrap gap-2 align-items-center">
+        <label for="taskassignee" class="visually-hidden sr-only">{{#str}}assignee, local_leadademy{{/str}}</label>
+        <select name="assignee" id="taskassignee" class="form-select custom-select w-auto">
+            {{#assignees}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/assignees}}
+        </select>
+        <label for="taskshow" class="visually-hidden sr-only">{{#str}}show{{/str}}</label>
+        <select name="show" id="taskshow" class="form-select custom-select w-auto">
+            {{#shows}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/shows}}
+        </select>
+        <input type="submit" value="{{#str}}filter{{/str}}" class="btn btn-secondary">
+    </form>
+</div>
+{{{list}}}

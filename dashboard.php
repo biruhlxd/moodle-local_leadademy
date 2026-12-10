@@ -41,19 +41,16 @@ $candeals = has_capability('local/leadademy:managedeals', $context);
 $cancampaigns = has_capability('local/leadademy:managecampaigns', $context);
 
 /**
- * A figure with a label and an optional line under it.
+ * A figure with a label and an optional line under it, for the dashboard template.
  *
  * @param string $label
  * @param string $value
  * @param string $note
  * @param moodle_url|null $url
- * @return string
+ * @return array
  */
-function local_leadademy_tile(string $label, string $value, string $note = '', ?moodle_url $url = null): string {
-    $value = html_writer::div($value, 'h3 mb-0');
-    $body = html_writer::div($label, 'small text-muted') . ($url ? html_writer::link($url, $value, ['class' => 'text-reset'])
-        : $value) . ($note !== '' ? html_writer::div($note, 'small text-muted') : '');
-    return html_writer::div(html_writer::div($body, 'card card-body h-100'), 'col-sm-6 col-lg-4 col-xl-3 mb-3');
+function local_leadademy_tile(string $label, string $value, string $note = '', ?moodle_url $url = null): array {
+    return ['label' => $label, 'value' => $value, 'note' => $note, 'url' => $url ? $url->out(false) : ''];
 }
 
 $percent = fn(int $part, int $whole) => $whole ? round(100 * $part / $whole) . '%' : '-';
@@ -147,15 +144,8 @@ if ($candeals) {
     ));
 }
 
-echo page::header('dashboard');
-echo $OUTPUT->heading($str('tab_dashboard'), 2);
-echo html_writer::tag('p', $str('dash_period'), ['class' => 'text-muted']);
-echo html_writer::div(implode('', $tiles), 'row');
-
-echo html_writer::start_div('row');
+$campaignrows = [];
 if ($cancampaigns) {
-    echo html_writer::start_div('col-lg-6 mb-3');
-    echo $OUTPUT->heading($str('dash_recentcampaigns'), 3);
     $recent = $DB->get_records_select(
         'local_leadademy_campaign',
         'status IN (?, ?)',
@@ -165,31 +155,20 @@ if ($cancampaigns) {
         0,
         5
     );
-    if (!$recent) {
-        echo html_writer::tag('p', $str('dash_nocampaigns'), ['class' => 'text-muted']);
-    } else {
-        $table = new html_table();
-        $table->attributes['class'] = 'generaltable table-sm';
-        $table->head = [get_string('name'), $str('stat_sent'), $str('stat_opened'), $str('stat_clicked')];
-        foreach ($recent as $campaign) {
-            $stats = campaigns::stats($campaign);
-            $table->data[] = [
-                html_writer::link(
-                    new moodle_url('/local/leadademy/campaigns.php', ['action' => 'view', 'id' => $campaign->id]),
-                    format_string($campaign->name)
-                ),
-                $stats->sent,
-                $percent((int) $stats->opened, (int) $stats->sent),
-                $percent((int) $stats->clicked, (int) $stats->sent),
-            ];
-        }
-        echo html_writer::table($table);
+    foreach ($recent as $campaign) {
+        $stats = campaigns::stats($campaign);
+        $campaignrows[] = [
+            'name' => format_string($campaign->name),
+            'url' => (new moodle_url('/local/leadademy/campaigns.php', ['action' => 'view', 'id' => $campaign->id]))->out(false),
+            'sent' => $stats->sent,
+            'opened' => $percent((int) $stats->opened, (int) $stats->sent),
+            'clicked' => $percent((int) $stats->clicked, (int) $stats->sent),
+        ];
     }
-    echo html_writer::end_div();
 }
+$dealrows = [];
+$tasklist = '';
 if ($candeals) {
-    echo html_writer::start_div('col-lg-6 mb-3');
-    echo $OUTPUT->heading($str('dash_closingsoon'), 3);
     $soon = $DB->get_records_sql(
         "SELECT d.* FROM {local_leadademy_deal} d
           WHERE d.status = :status AND d.expectedclose > 0 AND $seed
@@ -198,24 +177,26 @@ if ($candeals) {
         0,
         5
     );
-    if (!$soon) {
-        echo html_writer::tag('p', $str('nodeals'), ['class' => 'text-muted']);
-    } else {
-        $items = [];
-        foreach ($soon as $deal) {
-            $items[] = html_writer::link(
-                new moodle_url('/local/leadademy/deal.php', ['id' => $deal->id]),
-                format_string($deal->name)
-            ) . ' · ' . deals::format_value($deal) . ' · '
-                . userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig'));
-        }
-        echo html_writer::alist($items);
+    foreach ($soon as $deal) {
+        $dealrows[] = [
+            'name' => format_string($deal->name),
+            'url' => (new moodle_url('/local/leadademy/deal.php', ['id' => $deal->id]))->out(false),
+            'value' => deals::format_value($deal),
+            'close' => userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')),
+        ];
     }
-    echo $OUTPUT->heading($str('dash_mytasks'), 3);
     $endofday = usergetmidnight(time()) + DAYSECS;
     $due = array_filter(tasks::search(['assigneeid' => $USER->id]), fn($t) => $t->duedate && $t->duedate < $endofday);
-    echo page::task_list($due, new moodle_url('/local/leadademy/dashboard.php'), true);
-    echo html_writer::end_div();
+    $tasklist = page::task_list($due, new moodle_url('/local/leadademy/dashboard.php'), true);
 }
-echo html_writer::end_div();
+
+echo page::header('dashboard');
+echo $OUTPUT->render_from_template('local_leadademy/dashboard', [
+    'tiles' => $tiles,
+    'cancampaigns' => $cancampaigns,
+    'campaigns' => $campaignrows,
+    'candeals' => $candeals,
+    'deals' => $dealrows,
+    'tasks' => $tasklist,
+]);
 echo $OUTPUT->footer();

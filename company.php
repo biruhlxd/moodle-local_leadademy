@@ -91,49 +91,43 @@ if ($edit) {
     exit;
 }
 
-echo page::header('companies');
-echo $OUTPUT->heading(format_string($company->name), 2);
+$buttons = '';
 if (has_capability('local/leadademy:managecontacts', context_system::instance())) {
-    echo html_writer::start_div('mb-3 d-flex gap-2');
-    echo $OUTPUT->single_button(new moodle_url($viewurl, ['edit' => 1]), get_string('edit'), 'get');
-    echo $OUTPUT->single_button(
-        new moodle_url($viewurl, ['action' => 'delete', 'sesskey' => sesskey()]),
-        get_string('delete'),
-        'get',
-        ['type' => 'danger']
-    );
-    echo html_writer::end_div();
+    $buttons = $OUTPUT->single_button(new moodle_url($viewurl, ['edit' => 1]), get_string('edit'), 'get')
+        . $OUTPUT->single_button(
+            new moodle_url($viewurl, ['action' => 'delete', 'sesskey' => sesskey()]),
+            get_string('delete'),
+            'get',
+            ['type' => 'danger']
+        );
 }
 
 $details = [
-    get_string('domain', 'local_leadademy') => s($company->domain),
-    get_string('owner', 'local_leadademy') => page::user_name((int) $company->ownerid),
+    ['label' => get_string('domain', 'local_leadademy'), 'text' => $company->domain],
+    ['label' => get_string('owner', 'local_leadademy'), 'text' => page::user_name((int) $company->ownerid)],
 ];
 $values = fields::values(fields::COMPANY, $id);
 foreach (fields::definitions(fields::COMPANY) as $field) {
-    $details[format_string($field->name)] = fields::display($field, $values[$field->shortname] ?? null);
+    $details[] = ['label' => format_string($field->name), 'html' => fields::display($field, $values[$field->shortname] ?? null)];
 }
-echo html_writer::start_tag('dl', ['class' => 'row']);
-foreach ($details as $label => $value) {
-    echo html_writer::tag('dt', $label, ['class' => 'col-sm-3']);
-    echo html_writer::tag('dd', $value === '' ? '-' : $value, ['class' => 'col-sm-9']);
-}
-echo html_writer::end_tag('dl');
 
-echo $OUTPUT->heading(get_string('contacts', 'local_leadademy'), 3);
 [$records] = contacts::search(['companyid' => $id], 0, 0);
-if (!$records) {
-    echo html_writer::tag('p', get_string('nocontacts', 'local_leadademy'), ['class' => 'text-muted']);
-} else {
-    $statuses = contacts::status_options();
-    $items = [];
-    foreach ($records as $contact) {
-        $items[] = html_writer::link(
-            new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]),
-            s(contacts::name($contact))
-        ) . ' · ' . s($contact->email) . ' · ' . ($statuses[$contact->status] ?? '');
-    }
-    echo html_writer::alist($items);
+$statuses = contacts::status_options();
+$contactrows = [];
+foreach ($records as $contact) {
+    $contactrows[] = [
+        'url' => (new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]))->out(false),
+        'name' => contacts::name($contact),
+        'email' => $contact->email,
+        'status' => $statuses[$contact->status] ?? '',
+    ];
 }
 
+echo page::header('companies');
+echo $OUTPUT->render_from_template('local_leadademy/company', [
+    'heading' => format_string($company->name),
+    'buttons' => $buttons,
+    'details' => page::details($details),
+    'contacts' => $contactrows,
+]);
 echo $OUTPUT->footer();

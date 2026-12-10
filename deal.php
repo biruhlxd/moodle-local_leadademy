@@ -112,65 +112,62 @@ if (in_array($action, ['won', 'lost', 'delete'], true)) {
 }
 
 $PAGE->navbar->add(format_string($deal->name));
-echo page::header('deals');
-echo $OUTPUT->heading(format_string($deal->name), 2);
-echo html_writer::start_div('mb-3 d-flex flex-wrap gap-2');
-echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit']), get_string('edit'), 'get');
+$buttons = $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit']), get_string('edit'), 'get');
 if ($deal->status === deals::OPEN) {
-    echo $OUTPUT->single_button(
+    $buttons .= $OUTPUT->single_button(
         new moodle_url($url, ['action' => 'won', 'sesskey' => sesskey()]),
         $str('markwon'),
         'post',
         ['type' => 'primary']
     );
-    echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'lost', 'sesskey' => sesskey()]), $str('marklost'), 'post');
+    $buttons .= $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'lost', 'sesskey' => sesskey()]),
+        $str('marklost'),
+        'post'
+    );
 }
-echo $OUTPUT->single_button(
+$buttons .= $OUTPUT->single_button(
     new moodle_url($url, ['action' => 'delete', 'sesskey' => sesskey()]),
     get_string('delete'),
     'get',
     ['type' => 'danger']
 );
-echo html_writer::end_div();
 
 $stage = pipelines::stage((int) $deal->stageid);
 $contact = $deal->contactid ? contacts::get((int) $deal->contactid, IGNORE_MISSING) : null;
-$courses = array_map(fn($courseid) => html_writer::link(
-    new moodle_url('/course/view.php', ['id' => $courseid]),
-    automations::object_name('course', $courseid)
-), deals::courseids($id));
+$courses = array_map(fn($courseid) => [
+    'url' => (new moodle_url('/course/view.php', ['id' => $courseid]))->out(false),
+    'html' => automations::object_name('course', $courseid),
+], deals::courseids($id));
 $details = [
-    $str('pipeline') => format_string(pipelines::get((int) $deal->pipelineid)->name),
-    $str('stage') => format_string($stage->name) . ' (' . $stage->probability . '%)',
-    get_string('status', 'local_leadademy') => $str('dealstatus_' . $deal->status)
-        . ($deal->timeclosed ? ' · ' . page::date((int) $deal->timeclosed) : ''),
-    $str('contact') => $contact ? html_writer::link(
-        new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]),
-        s(contacts::name($contact))
-    ) : '-',
-    $str('company') => $deal->companyid ? html_writer::link(new moodle_url(
-        '/local/leadademy/company.php',
-        ['id' => $deal->companyid]
-    ), automations::object_name('company', (int) $deal->companyid)) : '-',
-    $str('dealvalue') => deals::format_value($deal),
-    $str('expectedclose') => $deal->expectedclose
-        ? userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')) : '-',
-    $str('owner') => page::user_name((int) $deal->ownerid),
-    $str('dealcourses') => $courses ? implode(', ', $courses) : '-',
-    $str('added') => page::date((int) $deal->timecreated),
+    ['label' => $str('pipeline'), 'html' => format_string(pipelines::get((int) $deal->pipelineid)->name)],
+    ['label' => $str('stage'), 'html' => format_string($stage->name) . ' (' . $stage->probability . '%)'],
+    ['label' => get_string('status', 'local_leadademy'), 'text' => $str('dealstatus_' . $deal->status)
+        . ($deal->timeclosed ? ' · ' . page::date((int) $deal->timeclosed) : '')],
+    ['label' => $str('contact'), 'text' => $contact ? contacts::name($contact) : '',
+        'url' => $contact ? (new moodle_url('/local/leadademy/contact.php', ['id' => $contact->id]))->out(false) : ''],
+    ['label' => $str('company'), 'html' => $deal->companyid ? automations::object_name('company', (int) $deal->companyid) : '',
+        'url' => $deal->companyid
+            ? (new moodle_url('/local/leadademy/company.php', ['id' => $deal->companyid]))->out(false) : ''],
+    ['label' => $str('dealvalue'), 'text' => deals::format_value($deal)],
+    ['label' => $str('expectedclose'), 'text' => $deal->expectedclose
+        ? userdate($deal->expectedclose, get_string('strftimedatefullshort', 'langconfig')) : ''],
+    ['label' => $str('owner'), 'text' => page::user_name((int) $deal->ownerid)],
+    ['label' => $str('dealcourses'), 'links' => array_values($courses)],
+    ['label' => $str('added'), 'text' => page::date((int) $deal->timecreated)],
 ];
 $values = fields::values(fields::DEAL, $id);
 foreach (fields::definitions(fields::DEAL) as $field) {
-    $details[format_string($field->name)] = fields::display($field, $values[$field->shortname] ?? null);
+    $details[] = ['label' => format_string($field->name), 'html' => fields::display($field, $values[$field->shortname] ?? null)];
 }
-echo html_writer::start_tag('dl', ['class' => 'row']);
-foreach ($details as $label => $value) {
-    echo html_writer::tag('dt', $label, ['class' => 'col-sm-3']) . html_writer::tag('dd', $value, ['class' => 'col-sm-9']);
-}
-echo html_writer::end_tag('dl');
 
-echo $OUTPUT->heading($str('tab_tasks'), 3);
-echo page::task_list(tasks::search(['dealid' => $id, 'show' => 'all']), $url);
-echo $OUTPUT->single_button(new moodle_url('/local/leadademy/tasks.php', ['action' => 'edit', 'dealid' => $id,
-    'returnurl' => $url->out_as_local_url(false)]), $str('addtask'), 'get');
+echo page::header('deals');
+echo $OUTPUT->render_from_template('local_leadademy/deal', [
+    'heading' => format_string($deal->name),
+    'buttons' => $buttons,
+    'details' => page::details($details),
+    'tasks' => page::task_list(tasks::search(['dealid' => $id, 'show' => 'all']), $url),
+    'addtask' => $OUTPUT->single_button(new moodle_url('/local/leadademy/tasks.php', ['action' => 'edit', 'dealid' => $id,
+        'returnurl' => $url->out_as_local_url(false)]), $str('addtask'), 'get'),
+]);
 echo $OUTPUT->footer();

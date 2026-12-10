@@ -1,0 +1,160 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/automation
+
+    One automation: settings, steps (local_leadademy/steps drags them), dry run and the contacts in it.
+
+    Context variables required for this template:
+    * heading - The automation's name (formatted).
+    * buttons - HTML of the settings and activate or pause buttons.
+    * details - See local_leadademy/details.
+    * steps - Rows: either a step (stepid, group, number, label (HTML), stats, contacts, icons (HTML), indent) or a
+      branch head (branch: name, indent, addselect (HTML)).
+    * addselect - HTML of the menu to add a step at the end.
+    * formaction - Where the dry run form goes.
+    * id - The automation id.
+    * email - The address tried in the dry run.
+    * timecount - How many contacts a time trigger would let in now.
+    * dryrunnotice - HTML of the dry run notifications.
+    * dryrun - Lines of the dry run: step (HTML), outcome (HTML).
+    * summary - Runs per status.
+    * runs - Rows: url, name, status, step, nextrun, entered, lasterror, stop (HTML).
+
+    Example context (json):
+    {
+        "heading": "Welcome series",
+        "buttons": "",
+        "details": [{"label": "Status", "text": "Active"}],
+        "steps": [{"stepid": 1, "group": "0:", "number": 1, "label": "<strong>Send email</strong>", "stats": "",
+            "contacts": 2, "icons": "", "indent": 0}],
+        "addselect": "",
+        "formaction": "#",
+        "id": 1,
+        "email": "",
+        "timecount": "",
+        "dryrunnotice": "",
+        "dryrun": [],
+        "summary": "In it: 2 · Finished: 1",
+        "runs": [{"url": "#", "name": "Ana", "status": "In it", "step": 1, "nextrun": "12/12/26, 10:00", "entered": "1/12/26, 09:00",
+            "lasterror": "", "stop": ""}]
+    }
+}}
+<h2>{{{heading}}}</h2>
+<div class="mb-3 d-flex flex-wrap gap-2">{{{buttons}}}</div>
+{{> local_leadademy/details }}
+
+<h3>{{#str}}steps, local_leadademy{{/str}}</h3>
+{{#steps.0}}
+<table class="generaltable table-sm" data-region="leadademy-steps">
+    <thead>
+        <tr>
+            <th scope="col">#</th>
+            <th scope="col">{{#str}}step, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}contactshere, local_leadademy{{/str}}</th>
+            <th scope="col"><span class="sr-only visually-hidden">{{#str}}actions{{/str}}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#steps}}
+        {{#branch}}
+        <tr>
+            <td></td>
+            <td>
+                <div class="d-flex flex-wrap align-items-center" style="padding-left: {{indent}}rem">
+                    <span class="fw-bold font-weight-bold me-2 mr-2">{{#str}}branchsteps, local_leadademy, {{name}}{{/str}}</span>
+                    {{{addselect}}}
+                </div>
+            </td>
+            <td></td>
+            <td></td>
+        </tr>
+        {{/branch}}
+        {{^branch}}
+        <tr data-stepid="{{stepid}}" data-group="{{group}}">
+            <td>{{number}}</td>
+            <td>
+                <div style="padding-left: {{indent}}rem">
+                    {{{label}}}
+                    {{#stats}}<div class="small text-muted">{{stats}}</div>{{/stats}}
+                </div>
+            </td>
+            <td>{{contacts}}</td>
+            <td class="text-nowrap">{{{icons}}}</td>
+        </tr>
+        {{/branch}}
+        {{/steps}}
+    </tbody>
+</table>
+{{/steps.0}}
+{{^steps.0}}<p class="text-muted">{{#str}}nosteps, local_leadademy{{/str}}</p>{{/steps.0}}
+<div class="mb-4">{{{addselect}}}</div>
+
+<h3>{{#str}}dryrun, local_leadademy{{/str}}</h3>
+<form method="get" action="{{formaction}}" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    <input type="hidden" name="action" value="view">
+    <input type="hidden" name="id" value="{{id}}">
+    <label for="dryrunemail" class="me-1 mr-1">{{#str}}dryrun_email, local_leadademy{{/str}}</label>
+    <input type="email" name="email" id="dryrunemail" value="{{email}}" class="form-control w-auto">
+    <input type="submit" value="{{#str}}dryrun_go, local_leadademy{{/str}}" class="btn btn-secondary">
+</form>
+{{#timecount}}<p class="text-muted">{{timecount}}</p>{{/timecount}}
+{{{dryrunnotice}}}
+{{#dryrun.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}step, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}dryrun_outcome, local_leadademy{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#dryrun}}<tr><td>{{{step}}}</td><td>{{{outcome}}}</td></tr>{{/dryrun}}
+    </tbody>
+</table>
+{{/dryrun.0}}
+
+<h3>{{#str}}automationcontacts, local_leadademy{{/str}}</h3>
+<p>{{summary}}</p>
+{{#runs.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}contact, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}status, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}step, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}nextrun, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}entered, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}lasterror, local_leadademy{{/str}}</th>
+            <th scope="col"><span class="sr-only visually-hidden">{{#str}}actions{{/str}}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#runs}}
+        <tr>
+            <td><a href="{{url}}">{{name}}</a></td>
+            <td>{{status}}</td>
+            <td>{{step}}</td>
+            <td>{{nextrun}}</td>
+            <td>{{entered}}</td>
+            <td>{{lasterror}}</td>
+            <td>{{{stop}}}</td>
+        </tr>
+        {{/runs}}
+    </tbody>
+</table>
+{{/runs.0}}

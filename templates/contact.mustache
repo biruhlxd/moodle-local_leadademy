@@ -1,0 +1,179 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/contact
+
+    One contact: details, Moodle account, consent, lists, deals, tasks, sections from other plugins, automations, and the
+    timeline.
+
+    Context variables required for this template:
+    * heading - The contact's name.
+    * buttons - HTML of the edit and delete buttons, if allowed.
+    * narrow - Set for local_leadademy/details.
+    * details - See local_leadademy/details.
+    * account - The Moodle account, if any: linkedto (HTML), lastaccess, courses (url, name (formatted), completed,
+      progress).
+    * consent - consenttext (HTML), wording; empty when none.
+    * prefsurl - The person's preference page, for staff who manage contacts.
+    * lists - Each with name (formatted), status, unsubscribeurl.
+    * candeals - Show deals and tasks.
+    * deals - Each with url, name (formatted), stage (formatted), value.
+    * adddeal, tasks, addtask - HTML of the deal button, the task list and the task button.
+    * sections - From other plugins: heading, html.
+    * canautomate - Show automations.
+    * runs - Each with url, name (formatted), status, time.
+    * automationselect - HTML of the menu to add the contact to an automation.
+    * canmanage - Show the note form.
+    * action - Where the note form goes.
+    * sesskey - The session key.
+    * notekinds - Options: value, label, selected.
+    * entries - Timeline: time, by, text, note (a note, call or meeting, shown as a quote).
+
+    Example context (json):
+    {
+        "heading": "Ada Lovelace",
+        "buttons": "",
+        "narrow": true,
+        "details": [{"label": "Email", "text": "ada@example.com", "url": "mailto:ada@example.com"}],
+        "account": false,
+        "consent": false,
+        "prefsurl": "",
+        "lists": [{"name": "Newsletter", "status": "Subscribed", "unsubscribeurl": "#"}],
+        "candeals": true,
+        "deals": [],
+        "adddeal": "",
+        "tasks": "",
+        "addtask": "",
+        "sections": [],
+        "canautomate": false,
+        "runs": [],
+        "automationselect": "",
+        "canmanage": true,
+        "action": "#",
+        "sesskey": "abc",
+        "notekinds": [{"value": "note", "label": "Note", "selected": true}],
+        "entries": [{"time": "1/12/26, 10:00", "by": " · Admin User", "text": "Called about May", "note": true}]
+    }
+}}
+<h2>{{heading}}</h2>
+{{#buttons}}<div class="mb-3 d-flex flex-wrap gap-2">{{{buttons}}}</div>{{/buttons}}
+<div class="row">
+    <div class="col-lg-5">
+        {{> local_leadademy/details }}
+
+        <h3>{{#str}}moodleaccount, local_leadademy{{/str}}</h3>
+        {{#account}}
+        <p>{{{linkedto}}} · {{#str}}lastaccess{{/str}}: {{lastaccess}}</p>
+        {{#courses.0}}
+        <ul>
+            {{#courses}}
+            <li>
+                <a href="{{url}}">{{{name}}}</a>
+                {{#completed}}<span class="badge bg-success badge-success">{{#str}}completed, completion{{/str}}</span>{{/completed}}
+                {{^completed}}{{#progress}}<span class="text-muted">{{progress}}</span>{{/progress}}{{/completed}}
+            </li>
+            {{/courses}}
+        </ul>
+        {{/courses.0}}
+        {{^courses.0}}<p class="text-muted">{{#str}}nocourses, local_leadademy{{/str}}</p>{{/courses.0}}
+        {{/account}}
+        {{^account}}<p class="text-muted">{{#str}}noaccount, local_leadademy{{/str}}</p>{{/account}}
+
+        <h3>{{#str}}consent, local_leadademy{{/str}}</h3>
+        {{#consent}}
+        <p>{{{consenttext}}}</p>
+        {{#wording}}<blockquote class="small text-muted border-start ps-2">{{wording}}</blockquote>{{/wording}}
+        {{/consent}}
+        {{^consent}}<p class="text-muted">{{#str}}consentnone, local_leadademy{{/str}}</p>{{/consent}}
+        {{#prefsurl}}<p class="small"><a href="{{prefsurl}}" target="_blank">{{#str}}prefslinkstaff, local_leadademy{{/str}}</a></p>{{/prefsurl}}
+
+        <h3>{{#str}}lists, local_leadademy{{/str}}</h3>
+        {{#lists.0}}
+        <ul>
+            {{#lists}}
+            <li>
+                {{{name}}} · {{status}}
+                {{#unsubscribeurl}}<a href="{{unsubscribeurl}}" class="small">{{#str}}unsubscribe, local_leadademy{{/str}}</a>{{/unsubscribeurl}}
+            </li>
+            {{/lists}}
+        </ul>
+        {{/lists.0}}
+        {{^lists.0}}<p class="text-muted">{{#str}}nolists, local_leadademy{{/str}}</p>{{/lists.0}}
+
+        {{#candeals}}
+        <h3>{{#str}}tab_deals, local_leadademy{{/str}}</h3>
+        {{#deals.0}}
+        <ul>
+            {{#deals}}<li><a href="{{url}}">{{{name}}}</a> · {{{stage}}} · {{value}}</li>{{/deals}}
+        </ul>
+        {{/deals.0}}
+        {{^deals.0}}<p class="text-muted">{{#str}}nodeals, local_leadademy{{/str}}</p>{{/deals.0}}
+        {{{adddeal}}}
+        <h3>{{#str}}tab_tasks, local_leadademy{{/str}}</h3>
+        {{{tasks}}}
+        {{{addtask}}}
+        {{/candeals}}
+
+        {{#sections}}
+        <h3>{{heading}}</h3>
+        <div class="mb-3">{{{html}}}</div>
+        {{/sections}}
+
+        {{#canautomate}}
+        <h3>{{#str}}tab_automations, local_leadademy{{/str}}</h3>
+        {{#runs.0}}
+        <ul>
+            {{#runs}}<li><a href="{{url}}">{{{name}}}</a> · {{status}} · {{time}}</li>{{/runs}}
+        </ul>
+        {{/runs.0}}
+        {{^runs.0}}<p class="text-muted">{{#str}}noruns, local_leadademy{{/str}}</p>{{/runs.0}}
+        {{{automationselect}}}
+        {{/canautomate}}
+    </div>
+
+    <div class="col-lg-7">
+        <h3>{{#str}}timeline, local_leadademy{{/str}}</h3>
+        {{#canmanage}}
+        <form method="post" action="{{action}}" class="mb-3">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="note">
+            <label for="leadademy-note" class="sr-only visually-hidden">{{#str}}addnote, local_leadademy{{/str}}</label>
+            <textarea name="note" id="leadademy-note" rows="2" class="form-control mb-2"
+                placeholder="{{#str}}addnote, local_leadademy{{/str}}" required></textarea>
+            <div class="d-flex gap-2 align-items-center">
+                <label for="leadademy-notekind" class="sr-only visually-hidden">{{#str}}notekind, local_leadademy{{/str}}</label>
+                <select name="kind" id="leadademy-notekind" class="form-select custom-select form-select-sm custom-select-sm w-auto">
+                    {{#notekinds}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/notekinds}}
+                </select>
+                <input type="submit" value="{{#str}}addnote, local_leadademy{{/str}}" class="btn btn-secondary btn-sm">
+            </div>
+        </form>
+        {{/canmanage}}
+        {{#entries.0}}
+        <ul class="list-unstyled">
+            {{#entries}}
+            <li class="mb-2">
+                <div class="small text-muted">{{time}}{{by}}</div>
+                {{#note}}<div class="border-start border-3 ps-2 local-leadademy-note">{{text}}</div>{{/note}}
+                {{^note}}{{text}}{{/note}}
+            </li>
+            {{/entries}}
+        </ul>
+        {{/entries.0}}
+        {{^entries.0}}<p class="text-muted">{{#str}}noactivity, local_leadademy{{/str}}</p>{{/entries.0}}
+    </div>
+</div>

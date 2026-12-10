@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/fields
+
+    Custom fields, grouped by what they belong to.
+
+    Context variables required for this template:
+    * button - HTML of the "Add field" button.
+    * groups - Each with heading and fields: name, shortname, datatype, actions (HTML).
+
+    Example context (json):
+    {
+        "button": "",
+        "groups": [{"heading": "Contacts", "fields": [{"name": "Intake", "shortname": "intake", "datatype": "Text",
+            "actions": ""}]}]
+    }
+}}
+{{{button}}}
+{{#groups}}
+<h3>{{heading}}</h3>
+{{#fields.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}name{{/str}}</th>
+            <th scope="col">{{#str}}shortname, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}datatype, local_leadademy{{/str}}</th>
+            <th scope="col"><span class="sr-only visually-hidden">{{#str}}actions{{/str}}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#fields}}
+        <tr>
+            <td>{{{name}}}</td>
+            <td><code>{{shortname}}</code></td>
+            <td>{{datatype}}</td>
+            <td class="text-nowrap">{{{actions}}}</td>
+        </tr>
+        {{/fields}}
+    </tbody>
+</table>
+{{/fields.0}}
+{{^fields.0}}<p class="text-muted">{{#str}}nofields, local_leadademy{{/str}}</p>{{/fields.0}}
+{{/groups}}

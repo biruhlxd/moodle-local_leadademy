@@ -139,19 +139,25 @@ if ($campaign && in_array($action, ['sendtest', 'sendnow', 'schedule', 'unschedu
     }
 }
 
+/**
+ * The notification about a missing mail setting, with a link to the settings.
+ *
+ * @param string $missing String id from mailer::missing_setting().
+ * @return string
+ */
+function local_leadademy_mail_notice(string $missing): string {
+    global $OUTPUT;
+    return $OUTPUT->notification(get_string($missing, 'local_leadademy') . ' ' . $OUTPUT->action_link(
+        new moodle_url('/admin/settings.php', ['section' => 'local_leadademy']),
+        get_string('settings', 'local_leadademy')
+    ), 'warning', false);
+}
+
 if ($campaign) {
     $editable = in_array($campaign->status, [campaigns::DRAFT, campaigns::SCHEDULED], true);
     $PAGE->navbar->add(get_string('tab_campaigns', 'local_leadademy'), $url);
     $PAGE->navbar->add(format_string($campaign->name));
-    echo page::header('campaigns');
-    echo $OUTPUT->heading(format_string($campaign->name), 2);
-    if ($editable && ($missing = mailer::missing_setting())) {
-        echo $OUTPUT->notification(get_string($missing, 'local_leadademy') . ' '
-            . html_writer::link(
-                new moodle_url('/admin/settings.php', ['section' => 'local_leadademy']),
-                get_string('settings', 'local_leadademy')
-            ), 'warning', false);
-    }
+    $missing = $editable ? mailer::missing_setting() : '';
 
     $audience = [];
     $listnames = lists::menu();
@@ -163,28 +169,23 @@ if ($campaign) {
         $audience[] = get_string('insegment', 'local_leadademy', format_string($segmentnames[$campaign->segmentid] ?? '?'));
     }
     $details = [
-        get_string('status', 'local_leadademy') => get_string('campaignstatus_' . $campaign->status, 'local_leadademy'),
-        get_string('subject', 'local_leadademy') => s($campaign->subject),
-        get_string('audience', 'local_leadademy') => implode(' · ', $audience),
+        ['label' => get_string('status', 'local_leadademy'),
+            'text' => get_string('campaignstatus_' . $campaign->status, 'local_leadademy')],
+        ['label' => get_string('subject', 'local_leadademy'), 'text' => $campaign->subject],
+        ['label' => get_string('audience', 'local_leadademy'), 'html' => implode(' · ', $audience)],
     ];
     if ($editable) {
-        $details[get_string('recipientsnow', 'local_leadademy')] = campaigns::audience_count($campaign);
+        $details[] = ['label' => get_string('recipientsnow', 'local_leadademy'), 'text' => campaigns::audience_count($campaign)];
     }
     if ($campaign->status === campaigns::SCHEDULED) {
-        $details[get_string('sendat', 'local_leadademy')] = userdate($campaign->timescheduled);
+        $details[] = ['label' => get_string('sendat', 'local_leadademy'), 'text' => userdate($campaign->timescheduled)];
     }
     if ($campaign->timestarted) {
-        $details[get_string('started', 'local_leadademy')] = userdate($campaign->timestarted);
+        $details[] = ['label' => get_string('started', 'local_leadademy'), 'text' => userdate($campaign->timestarted)];
     }
     if ($campaign->timefinished) {
-        $details[get_string('finished', 'local_leadademy')] = userdate($campaign->timefinished);
+        $details[] = ['label' => get_string('finished', 'local_leadademy'), 'text' => userdate($campaign->timefinished)];
     }
-    echo html_writer::start_tag('dl', ['class' => 'row']);
-    foreach ($details as $label => $value) {
-        echo html_writer::tag('dt', $label, ['class' => 'col-sm-3']);
-        echo html_writer::tag('dd', $value === '' ? '-' : $value, ['class' => 'col-sm-9']);
-    }
-    echo html_writer::end_tag('dl');
 
     // Actions.
     $button = fn($action, $string, $type = 'secondary', $method = 'post') => $OUTPUT->single_button(
@@ -193,58 +194,34 @@ if ($campaign) {
         $method,
         ['type' => $type]
     );
-    echo html_writer::start_div('d-flex flex-wrap gap-2 mb-3');
+    $buttons = '';
     if ($editable) {
-        echo $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit', 'id' => $id]), get_string('edit'), 'get');
+        $buttons .= $OUTPUT->single_button(new moodle_url($url, ['action' => 'edit', 'id' => $id]), get_string('edit'), 'get');
         if ($campaign->status === campaigns::DRAFT) {
-            echo $button('sendnow', 'sendnow', 'primary', 'get');
+            $buttons .= $button('sendnow', 'sendnow', 'primary', 'get');
         } else {
-            echo $button('unschedule', 'unschedule');
+            $buttons .= $button('unschedule', 'unschedule');
         }
     }
     if ($campaign->status === campaigns::SENDING || $campaign->status === campaigns::SCHEDULED) {
-        echo $button('cancel', 'cancelcampaign', 'danger');
+        $buttons .= $button('cancel', 'cancelcampaign', 'danger');
     }
-    echo $button('duplicate', 'duplicate');
+    $buttons .= $button('duplicate', 'duplicate');
     if ($campaign->status !== campaigns::SENDING) {
-        echo $button('delete', 'deletecampaign', 'danger', 'get');
-    }
-    echo html_writer::end_div();
-
-    if ($editable) {
-        // Test email and schedule.
-        echo html_writer::start_div('row mb-3');
-        echo html_writer::start_div('col-md-6');
-        echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'class' => 'd-flex gap-2']);
-        foreach (['action' => 'sendtest', 'id' => $id, 'sesskey' => sesskey()] as $name => $value) {
-            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
-        }
-        echo html_writer::label(
-            get_string('testto', 'local_leadademy'),
-            'leadademy-testemail',
-            false,
-            ['class' => 'sr-only visually-hidden']
-        );
-        echo html_writer::empty_tag('input', ['type' => 'email', 'name' => 'email', 'id' => 'leadademy-testemail',
-            'value' => $USER->email, 'class' => 'form-control', 'required' => 'required']);
-        echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('sendtest', 'local_leadademy'),
-            'class' => 'btn btn-secondary text-nowrap']);
-        echo html_writer::end_tag('form');
-        echo html_writer::end_div();
-        echo html_writer::start_div('col-md-6');
-        if ($campaign->status === campaigns::DRAFT) {
-            $form = new schedule_form(new moodle_url($url, ['sesskey' => sesskey()]));
-            $form->set_data(['id' => $id]);
-            $form->display();
-        }
-        echo html_writer::end_div();
-        echo html_writer::end_div();
+        $buttons .= $button('delete', 'deletecampaign', 'danger', 'get');
     }
 
+    $scheduleform = '';
+    if ($campaign->status === campaigns::DRAFT) {
+        $form = new schedule_form(new moodle_url($url, ['sesskey' => sesskey()]));
+        $form->set_data(['id' => $id]);
+        $scheduleform = $form->render();
+    }
+
+    $results = false;
     if (!$editable) {
         $stats = campaigns::stats($campaign);
         $rate = fn($n) => $stats->sent ? round(100 * $n / $stats->sent) . '%' : '-';
-        echo $OUTPUT->heading(get_string('results', 'local_leadademy'), 3);
         $tiles = [
             'stat_sent' => $stats->sent,
             'stat_opened' => $stats->opened . ' (' . $rate($stats->opened) . ')',
@@ -258,91 +235,79 @@ if ($campaign) {
         if ($stats->held) {
             $tiles['stat_held'] = $stats->held;
         }
-        echo html_writer::start_div('d-flex flex-wrap gap-3 mb-3');
+        $results = ['tiles' => [], 'trackingoff' => !get_config('local_leadademy', 'tracking'), 'links' => [], 'errors' => '',
+            'extensions' => ''];
         foreach ($tiles as $string => $value) {
-            echo html_writer::div(
-                html_writer::div(get_string($string, 'local_leadademy'), 'small text-muted')
-                . html_writer::div($value, 'fs-4 fw-bold'),
-                'border rounded p-2 px-3'
-            );
+            $results['tiles'][] = ['label' => get_string($string, 'local_leadademy'), 'value' => $value];
         }
-        echo html_writer::end_div();
-        if (!get_config('local_leadademy', 'tracking')) {
-            echo html_writer::tag('p', get_string('trackingoff', 'local_leadademy'), ['class' => 'small text-muted']);
-        }
-        if ($stats->links) {
-            $table = new html_table();
-            $table->attributes['class'] = 'generaltable table-sm';
-            $table->head = [get_string('link', 'local_leadademy'), get_string('stat_clicks', 'local_leadademy')];
-            foreach ($stats->links as $link => $clicks) {
-                $table->data[] = [s(shorten_text($link, 90)), $clicks];
-            }
-            echo html_writer::table($table);
+        foreach ($stats->links as $link => $clicks) {
+            $results['links'][] = ['link' => shorten_text($link, 90), 'clicks' => $clicks];
         }
         if ($stats->failed) {
             $errors = $DB->get_records_sql_menu("SELECT error, COUNT(1) FROM {local_leadademy_campaign_send}
                                                   WHERE campaignid = ? AND status = 'failed' GROUP BY error", [$id], 0, 5);
             foreach ($errors as $error => $count) {
-                echo $OUTPUT->notification(s($error) . " ($count)", 'error', false);
+                $results['errors'] .= $OUTPUT->notification(s($error) . " ($count)", 'error', false);
             }
         }
         foreach (campaigns::extensions() as $extension) {
-            echo $extension->results($campaign);
+            $results['extensions'] .= $extension->results($campaign);
         }
     }
 
     // Preview for the current user.
-    echo $OUTPUT->heading(get_string('preview'), 3);
     $me = contacts::get_by_email($USER->email) ?? (object) ['id' => 0, 'email' => $USER->email,
         'firstname' => $USER->firstname, 'lastname' => $USER->lastname];
     $me->companyname = '';
     [$subject, $html] = renderer::render($campaign, $me, 0);
-    echo html_writer::tag('p', html_writer::tag('strong', get_string('subject', 'local_leadademy') . ': ') . s($subject));
-    echo html_writer::tag('iframe', '', ['srcdoc' => $html, 'sandbox' => '', 'title' => get_string('preview'),
-        'class' => 'w-100 border rounded', 'style' => 'height:600px;background:#f4f4f5']);
+
+    echo page::header('campaigns');
+    echo $OUTPUT->render_from_template('local_leadademy/campaign', [
+        'heading' => format_string($campaign->name),
+        'notice' => $missing ? local_leadademy_mail_notice($missing) : '',
+        'details' => page::details($details),
+        'buttons' => $buttons,
+        'editable' => $editable,
+        'testaction' => $url->out(false),
+        'id' => $id,
+        'sesskey' => sesskey(),
+        'testemail' => $USER->email,
+        'scheduleform' => $scheduleform,
+        'results' => $results,
+        'subject' => $subject,
+        'previewhtml' => $html,
+    ]);
     echo $OUTPUT->footer();
     exit;
 }
 
 // The list.
+$rows = [];
+foreach (campaigns::all() as $record) {
+    $stats = $record->status === campaigns::DRAFT ? null : campaigns::stats($record);
+    $rate = fn($n) => $stats && $stats->sent ? round(100 * $n / $stats->sent) . '%' : '-';
+    $time = $record->timefinished ?: ($record->timestarted ?: ($record->timescheduled ?: $record->timemodified));
+    $rows[] = [
+        'name' => format_string($record->name),
+        'url' => (new moodle_url($url, ['action' => 'view', 'id' => $record->id]))->out(false),
+        'status' => get_string('campaignstatus_' . $record->status, 'local_leadademy'),
+        'sent' => $stats ? $stats->sent : '-',
+        'opened' => $stats ? $rate($stats->opened) : '-',
+        'clicked' => $stats ? $rate($stats->clicked) : '-',
+        'date' => userdate((int) $time, get_string('strftimedatefullshort', 'langconfig')),
+    ];
+}
+$missing = mailer::missing_setting();
+
 echo page::header('campaigns');
-echo html_writer::start_div('d-flex gap-2 mb-3');
-echo $OUTPUT->single_button(
-    new moodle_url($url, ['action' => 'edit']),
-    get_string('addcampaign', 'local_leadademy'),
-    'get',
-    ['type' => 'primary']
-);
-echo $OUTPUT->single_button(new moodle_url('/local/leadademy/templates.php'), get_string('templates', 'local_leadademy'), 'get');
-echo html_writer::end_div();
-if ($missing = mailer::missing_setting()) {
-    echo $OUTPUT->notification(get_string($missing, 'local_leadademy') . ' '
-        . html_writer::link(
-            new moodle_url('/admin/settings.php', ['section' => 'local_leadademy']),
-            get_string('settings', 'local_leadademy')
-        ), 'warning', false);
-}
-$records = campaigns::all();
-if (!$records) {
-    echo html_writer::tag('p', get_string('nocampaigns', 'local_leadademy'), ['class' => 'text-muted']);
-} else {
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), get_string('status', 'local_leadademy'), get_string('stat_sent', 'local_leadademy'),
-        get_string('stat_opened', 'local_leadademy'), get_string('stat_clicked', 'local_leadademy'), get_string('date')];
-    foreach ($records as $record) {
-        $stats = $record->status === campaigns::DRAFT ? null : campaigns::stats($record);
-        $rate = fn($n) => $stats && $stats->sent ? round(100 * $n / $stats->sent) . '%' : '-';
-        $time = $record->timefinished ?: ($record->timestarted ?: ($record->timescheduled ?: $record->timemodified));
-        $table->data[] = [
-            html_writer::link(new moodle_url($url, ['action' => 'view', 'id' => $record->id]), format_string($record->name)),
-            get_string('campaignstatus_' . $record->status, 'local_leadademy'),
-            $stats ? $stats->sent : '-',
-            $stats ? $rate($stats->opened) : '-',
-            $stats ? $rate($stats->clicked) : '-',
-            userdate((int) $time, get_string('strftimedatefullshort', 'langconfig')),
-        ];
-    }
-    echo html_writer::table($table);
-}
+echo $OUTPUT->render_from_template('local_leadademy/campaigns', [
+    'buttons' => $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'edit']),
+        get_string('addcampaign', 'local_leadademy'),
+        'get',
+        ['type' => 'primary']
+    ) . $OUTPUT->single_button(new moodle_url('/local/leadademy/templates.php'), get_string('templates', 'local_leadademy'), 'get'),
+    'notice' => $missing ? local_leadademy_mail_notice($missing) : '',
+    'campaigns' => $rows,
+]);
 echo $OUTPUT->footer();

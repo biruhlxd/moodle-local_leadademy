@@ -81,35 +81,26 @@ if ($action === 'delete') {
     redirect($url);
 }
 
-echo page::header('campaigns');
-echo $OUTPUT->heading(get_string('templates', 'local_leadademy'), 2);
-echo $OUTPUT->single_button(
-    new moodle_url($url, ['action' => 'edit']),
-    get_string('addtemplate', 'local_leadademy'),
-    'get',
-    ['type' => 'primary', 'class' => 'mb-3']
-);
-$records = templates::all();
-if (!$records) {
-    echo html_writer::tag('p', get_string('notemplates', 'local_leadademy'), ['class' => 'text-muted']);
-} else {
-    $table = new html_table();
-    $table->attributes['class'] = 'generaltable table-sm';
-    $table->head = [get_string('name'), get_string('subject', 'local_leadademy'), ''];
-    foreach ($records as $template) {
-        $table->data[] = [
-            format_string($template->name),
-            s($template->subject),
-            $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'edit', 'id' => $template->id]),
-                new pix_icon('t/edit', get_string('edit'))
-            )
-            . $OUTPUT->action_icon(
-                new moodle_url($url, ['action' => 'delete', 'id' => $template->id, 'sesskey' => sesskey()]),
-                new pix_icon('t/delete', get_string('delete'))
-            ),
-        ];
-    }
-    echo html_writer::table($table);
+$rows = [];
+foreach (templates::all() as $template) {
+    $rows[] = [
+        'name' => format_string($template->name),
+        'subject' => $template->subject,
+        'actions' => page::actions(
+            new moodle_url($url, ['action' => 'edit', 'id' => $template->id]),
+            new moodle_url($url, ['action' => 'delete', 'id' => $template->id])
+        ),
+    ];
 }
+
+echo page::header('campaigns');
+echo $OUTPUT->render_from_template('local_leadademy/templates', [
+    'button' => $OUTPUT->single_button(
+        new moodle_url($url, ['action' => 'edit']),
+        get_string('addtemplate', 'local_leadademy'),
+        'get',
+        ['type' => 'primary', 'class' => 'mb-3']
+    ),
+    'templates' => $rows,
+]);
 echo $OUTPUT->footer();

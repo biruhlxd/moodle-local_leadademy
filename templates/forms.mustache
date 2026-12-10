@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_leadademy/forms
+
+    The sign-up forms list.
+
+    Context variables required for this template:
+    * button - HTML of the "Add form" button.
+    * forms - Rows: name, url, status, doubleoptin, submissions, actions (HTML).
+
+    Example context (json):
+    {
+        "button": "",
+        "forms": [{"name": "Open day", "url": "#", "status": "On", "doubleoptin": "Yes", "submissions": 3, "actions": ""}]
+    }
+}}
+{{{button}}}
+{{#forms.0}}
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}name{{/str}}</th>
+            <th scope="col">{{#str}}status, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}doubleoptin, local_leadademy{{/str}}</th>
+            <th scope="col">{{#str}}submissions, local_leadademy{{/str}}</th>
+            <th scope="col"><span class="sr-only visually-hidden">{{#str}}actions{{/str}}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#forms}}
+        <tr>
+            <td><a href="{{url}}">{{{name}}}</a></td>
+            <td>{{status}}</td>
+            <td>{{doubleoptin}}</td>
+            <td>{{submissions}}</td>
+            <td class="text-nowrap">{{{actions}}}</td>
+        </tr>
+        {{/forms}}
+    </tbody>
+</table>
+{{/forms.0}}
+{{^forms.0}}<p class="text-muted">{{#str}}noforms, local_leadademy{{/str}}</p>{{/forms.0}}

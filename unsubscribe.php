@@ -58,23 +58,19 @@ if (data_submitted() && ($oneclick || confirm_sesskey())) {
         exit;
     }
     echo $OUTPUT->header();
-    echo $OUTPUT->heading(get_string('unsubscribeall', 'local_leadademy'), 2);
-    echo html_writer::div(get_string('unsubscribed', 'local_leadademy'), 'alert alert-success', ['role' => 'status']);
-    echo html_writer::tag('p', html_writer::link(
-        tokens::url(tokens::PREFS, $contact->id),
-        get_string('prefslink', 'local_leadademy')
-    ));
+    echo $OUTPUT->render_from_template('local_leadademy/unsubscribe', [
+        'done' => true,
+        'prefsurl' => tokens::url(tokens::PREFS, $contact->id)->out(false),
+    ]);
     echo $OUTPUT->footer();
     exit;
 }
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('unsubscribeall', 'local_leadademy'), 2);
-echo html_writer::tag('p', get_string('unsubscribeconfirm', 'local_leadademy', s($contact->email)));
-echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('unsubscribeall', 'local_leadademy'),
-    'class' => 'btn btn-danger me-2']);
-echo html_writer::link(tokens::url(tokens::PREFS, $contact->id), get_string('prefslink', 'local_leadademy'));
-echo html_writer::end_tag('form');
+echo $OUTPUT->render_from_template('local_leadademy/unsubscribe', [
+    'email' => $contact->email,
+    'action' => $url->out(false),
+    'sesskey' => sesskey(),
+    'prefsurl' => tokens::url(tokens::PREFS, $contact->id)->out(false),
+]);
 echo $OUTPUT->footer();
