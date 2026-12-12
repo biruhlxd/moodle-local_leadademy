@@ -27,6 +27,11 @@ use local_leadademy\import\csv_importer;
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\campaigns
+ * @covers     \local_leadademy\campaign\mailer
+ * @covers     \local_leadademy\campaign\renderer
+ * @covers     \local_leadademy\templates
+ * @covers     \local_leadademy\sync
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(campaigns::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]

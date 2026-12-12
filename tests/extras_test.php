@@ -26,6 +26,10 @@ use local_leadademy\external\move_step;
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\automations
+ * @covers     \local_leadademy\external\move_deal
+ * @covers     \local_leadademy\external\move_step
+ * @covers     \local_leadademy\observer
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(move_deal::class)]

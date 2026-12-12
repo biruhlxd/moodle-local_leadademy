@@ -24,6 +24,8 @@ use local_leadademy\automation\engine;
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\automations
+ * @covers     \local_leadademy\automation\engine
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]

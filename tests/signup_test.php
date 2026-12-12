@@ -22,6 +22,12 @@ namespace local_leadademy;
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\signup_forms
+ * @covers     \local_leadademy\consent
+ * @covers     \local_leadademy\tokens
+ * @covers     \local_leadademy\mail
+ * @covers     \local_leadademy\preferences
+ * @covers     \local_leadademy\segments
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(signup_forms::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(consent::class)]

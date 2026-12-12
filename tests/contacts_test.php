@@ -22,6 +22,12 @@ namespace local_leadademy;
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\contacts
+ * @covers     \local_leadademy\companies
+ * @covers     \local_leadademy\tags
+ * @covers     \local_leadademy\lists
+ * @covers     \local_leadademy\fields
+ * @covers     \local_leadademy\activity
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(contacts::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(companies::class)]
