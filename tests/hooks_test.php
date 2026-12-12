@@ -66,6 +66,9 @@ final class hooks_test extends \advanced_testcase {
                 }
                 /**
                  * Part of the test double.
+                 *
+                 * @param stdClass $contact
+                 * @param array $config
                  */
                 public function execute(stdClass $contact, array $config): void {
                 }
@@ -77,6 +80,10 @@ final class hooks_test extends \advanced_testcase {
                 }
                 /**
                  * Part of the test double.
+                 *
+                 * @param stdClass $contact
+                 * @param array $config
+                 * @return string
                  */
                 public function choose_branch(stdClass $contact, array $config): string {
                     return in_array('vip', tags::for_contact((int) $contact->id), true) ? 'yes' : 'no';
@@ -190,6 +197,9 @@ final class hooks_test extends \advanced_testcase {
                 }
                 /**
                  * Part of the test double.
+                 *
+                 * @param stdClass $message
+                 * @return string
                  */
                 public function send(stdClass $message): string {
                     hooks_test::$sent[] = $message;

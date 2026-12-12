@@ -14,8 +14,6 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
-
-/**
  * A "select all" checkbox for the checkboxes of a list.
  *
  * @module     local_leadademy/selectall
