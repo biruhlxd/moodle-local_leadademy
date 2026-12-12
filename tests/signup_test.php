@@ -16,6 +16,12 @@
 
 namespace local_leadademy;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(signup_forms::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(consent::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(tokens::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(mail::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(preferences::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
 /**
  * Tests for signup forms, double opt-in, consent, the preference page and segments.
  *
@@ -29,12 +35,6 @@ namespace local_leadademy;
  * @covers     \local_leadademy\preferences
  * @covers     \local_leadademy\segments
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(signup_forms::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(consent::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(tokens::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(mail::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(preferences::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
 final class signup_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();

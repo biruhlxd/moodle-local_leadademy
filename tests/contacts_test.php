@@ -16,6 +16,12 @@
 
 namespace local_leadademy;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(contacts::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(companies::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(tags::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(lists::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(fields::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(activity::class)]
 /**
  * Tests for contacts, companies, tags, lists and custom fields.
  *
@@ -29,12 +35,6 @@ namespace local_leadademy;
  * @covers     \local_leadademy\fields
  * @covers     \local_leadademy\activity
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(contacts::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(companies::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(tags::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(lists::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(fields::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(activity::class)]
 final class contacts_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();

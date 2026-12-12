@@ -21,6 +21,11 @@ use local_leadademy\campaign\mailer;
 use local_leadademy\campaign\renderer;
 use local_leadademy\import\csv_importer;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(campaigns::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(templates::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(sync::class)]
 /**
  * Tests for campaigns: audience, sending, rendering, tracking and results; and staff left out of user sync.
  *
@@ -33,11 +38,6 @@ use local_leadademy\import\csv_importer;
  * @covers     \local_leadademy\templates
  * @covers     \local_leadademy\sync
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(campaigns::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(renderer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(templates::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(sync::class)]
 final class campaign_test extends \advanced_testcase {
     /** @var int */
     private int $listid;

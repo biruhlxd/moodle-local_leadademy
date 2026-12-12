@@ -18,6 +18,9 @@ namespace local_leadademy;
 
 use local_leadademy\automation\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(pipelines::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(deals::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(tasks::class)]
 /**
  * Tests for pipelines, deals, tasks, the task digest and the deal steps of automations.
  *
@@ -28,9 +31,6 @@ use local_leadademy\automation\engine;
  * @covers     \local_leadademy\deals
  * @covers     \local_leadademy\tasks
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(pipelines::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(deals::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(tasks::class)]
 final class deal_test extends \advanced_testcase {
     /** @var \stdClass The pipeline made on install. */
     private \stdClass $pipeline;

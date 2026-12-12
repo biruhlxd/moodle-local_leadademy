@@ -20,6 +20,10 @@ use local_leadademy\automation\engine;
 use local_leadademy\external\move_deal;
 use local_leadademy\external\move_step;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(move_deal::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(move_step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
 /**
  * Tests for step reordering, drag and drop services, deal fields, the first-login and grade triggers and profile steps.
  *
@@ -31,10 +35,6 @@ use local_leadademy\external\move_step;
  * @covers     \local_leadademy\external\move_step
  * @covers     \local_leadademy\observer
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(move_deal::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(move_step::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
 final class extras_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();

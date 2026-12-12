@@ -22,6 +22,11 @@ use local_leadademy\campaign\mailer;
 use local_leadademy\campaign\transport;
 use stdClass;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(access::class)]
 /**
  * Tests for what other plugins can add: branch steps, contact conditions, timeline entries and email transports.
  *
@@ -34,11 +39,6 @@ use stdClass;
  * @covers     \local_leadademy\campaign\mailer
  * @covers     \local_leadademy\access
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(access::class)]
 final class hooks_test extends \advanced_testcase {
     /** @var stdClass[] Messages sent through the test transport. */
     public static array $sent = [];

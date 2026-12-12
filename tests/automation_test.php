@@ -18,6 +18,8 @@ namespace local_leadademy;
 
 use local_leadademy\automation\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
 /**
  * Tests for automations: triggers, entry rules, waits, conditions, goals, actions, emails and the active limit.
  *
@@ -27,8 +29,6 @@ use local_leadademy\automation\engine;
  * @covers     \local_leadademy\automations
  * @covers     \local_leadademy\automation\engine
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
 final class automation_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
