@@ -16,19 +16,25 @@
 
 namespace local_leadademy;
 
-/**
- * Tests for signup forms, double opt-in, consent, the preference page and segments.
- *
- * @package    local_leadademy
- * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
- * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
 #[\PHPUnit\Framework\Attributes\CoversClass(signup_forms::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(consent::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(tokens::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(mail::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(preferences::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
+/**
+ * Tests for signup forms, double opt-in, consent, the preference page and segments.
+ *
+ * @package    local_leadademy
+ * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\signup_forms
+ * @covers     \local_leadademy\consent
+ * @covers     \local_leadademy\tokens
+ * @covers     \local_leadademy\mail
+ * @covers     \local_leadademy\preferences
+ * @covers     \local_leadademy\segments
+ */
 final class signup_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();

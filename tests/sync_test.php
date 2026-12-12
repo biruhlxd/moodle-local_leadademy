@@ -21,18 +21,23 @@ use core_privacy\local\request\writer;
 use local_leadademy\import\csv_importer;
 use local_leadademy\task\sync_users;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(sync::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(sync_users::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(csv_importer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(privacy\provider::class)]
 /**
  * Tests for Moodle user sync, the timeline events, CSV import and privacy.
  *
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\sync
+ * @covers     \local_leadademy\observer
+ * @covers     \local_leadademy\task\sync_users
+ * @covers     \local_leadademy\import\csv_importer
+ * @covers     \local_leadademy\privacy\provider
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(sync::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(sync_users::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(csv_importer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(privacy\provider::class)]
 final class sync_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();

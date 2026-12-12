@@ -16,19 +16,25 @@
 
 namespace local_leadademy;
 
-/**
- * Tests for contacts, companies, tags, lists and custom fields.
- *
- * @package    local_leadademy
- * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
- * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
 #[\PHPUnit\Framework\Attributes\CoversClass(contacts::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(companies::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(tags::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(lists::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(fields::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(activity::class)]
+/**
+ * Tests for contacts, companies, tags, lists and custom fields.
+ *
+ * @package    local_leadademy
+ * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\contacts
+ * @covers     \local_leadademy\companies
+ * @covers     \local_leadademy\tags
+ * @covers     \local_leadademy\lists
+ * @covers     \local_leadademy\fields
+ * @covers     \local_leadademy\activity
+ */
 final class contacts_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();

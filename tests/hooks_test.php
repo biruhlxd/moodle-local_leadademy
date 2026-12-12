@@ -22,18 +22,23 @@ use local_leadademy\campaign\mailer;
 use local_leadademy\campaign\transport;
 use stdClass;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(access::class)]
 /**
  * Tests for what other plugins can add: branch steps, contact conditions, timeline entries and email transports.
  *
  * @package    local_leadademy
  * @copyright  2026 Biruh Alemnew <biruh@biruh.org>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \local_leadademy\automations
+ * @covers     \local_leadademy\automation\engine
+ * @covers     \local_leadademy\segments
+ * @covers     \local_leadademy\campaign\mailer
+ * @covers     \local_leadademy\access
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(automations::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(segments::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(mailer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(access::class)]
 final class hooks_test extends \advanced_testcase {
     /** @var stdClass[] Messages sent through the test transport. */
     public static array $sent = [];
@@ -66,6 +71,9 @@ final class hooks_test extends \advanced_testcase {
                 }
                 /**
                  * Part of the test double.
+                 *
+                 * @param stdClass $contact
+                 * @param array $config
                  */
                 public function execute(stdClass $contact, array $config): void {
                 }
@@ -77,6 +85,10 @@ final class hooks_test extends \advanced_testcase {
                 }
                 /**
                  * Part of the test double.
+                 *
+                 * @param stdClass $contact
+                 * @param array $config
+                 * @return string
                  */
                 public function choose_branch(stdClass $contact, array $config): string {
                     return in_array('vip', tags::for_contact((int) $contact->id), true) ? 'yes' : 'no';
@@ -190,6 +202,9 @@ final class hooks_test extends \advanced_testcase {
                 }
                 /**
                  * Part of the test double.
+                 *
+                 * @param stdClass $message
+                 * @return string
                  */
                 public function send(stdClass $message): string {
                     hooks_test::$sent[] = $message;
